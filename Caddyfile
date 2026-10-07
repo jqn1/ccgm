@@ -1,0 +1,8 @@
+# Caddy hace de reverse proxy con HTTPS automático (Let's Encrypt).
+# DOMAIN se define en .env.production (ej. catalogo.tudominio.cl).
+# Para pruebas locales sin dominio: DOMAIN=localhost (certificado interno).
+{$DOMAIN:localhost} {
+	encode gzip
+
+	reverse_proxy app:3000
+}

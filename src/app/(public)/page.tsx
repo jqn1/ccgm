@@ -1,0 +1,89 @@
+import type { Metadata } from "next";
+import { Suspense } from "react";
+import { BookX } from "lucide-react";
+
+import { CatalogFilters } from "@/components/catalog/catalog-filters";
+import { ItemCard } from "@/components/catalog/item-card";
+import { VisitTracker } from "@/components/catalog/visit-tracker";
+import { Skeleton } from "@/components/ui/skeleton";
+import type { ItemType } from "@/lib/constants";
+import { listCategories, listItems } from "@/lib/items";
+
+export const metadata: Metadata = {
+  title: "Catálogo",
+};
+
+type Props = {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+};
+
+function first(value: string | string[] | undefined): string | undefined {
+  if (Array.isArray(value)) return value[0];
+  return value ?? undefined;
+}
+
+export default async function HomePage({ searchParams }: Props) {
+  const sp = await searchParams;
+  const q = first(sp.q)?.trim() || undefined;
+  const typeParam = first(sp.type);
+  const type =
+    typeParam === "libro" || typeParam === "fanzine"
+      ? (typeParam as ItemType)
+      : undefined;
+  const categoryParam = first(sp.category);
+  const categoryId =
+    categoryParam && /^\d+$/.test(categoryParam) ? Number(categoryParam) : undefined;
+
+  const [categories, results] = await Promise.all([
+    listCategories(),
+    listItems({ q, type, categoryId }),
+  ]);
+
+  const available = results.filter((item) => item.available).length;
+
+  return (
+    <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:py-8">
+      <VisitTracker />
+
+      <section className="mb-6 space-y-2">
+        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
+          Catálogo de la biblioteca
+        </h1>
+        <p className="max-w-2xl text-sm text-muted-foreground sm:text-base">
+          Libros y fanzines del Centro Cultural Villa Alemana. La colección es de
+          lectura presencial: revisa la disponibilidad antes de tu visita.
+        </p>
+      </section>
+
+      <Suspense fallback={<Skeleton className="h-28 w-full" />}>
+        <CatalogFilters categories={categories} />
+      </Suspense>
+
+      <div className="mt-5 flex items-baseline justify-between gap-3">
+        <p className="text-sm text-muted-foreground">
+          <span className="font-medium text-foreground">{results.length}</span>{" "}
+          {results.length === 1 ? "ejemplar" : "ejemplares"}
+          {available > 0 ? ` · ${available} disponibles` : null}
+        </p>
+      </div>
+
+      {results.length === 0 ? (
+        <div className="mt-8 flex flex-col items-center gap-3 rounded-xl border border-dashed py-16 text-center">
+          <BookX className="size-10 text-muted-foreground" aria-hidden />
+          <div>
+            <p className="font-medium">No encontramos ejemplares</p>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Prueba con otro término o quita los filtros.
+            </p>
+          </div>
+        </div>
+      ) : (
+        <div className="mt-6 grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+          {results.map((item) => (
+            <ItemCard key={item.id} item={item} />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}

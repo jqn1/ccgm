@@ -1,0 +1,68 @@
+# Producción: app + PostgreSQL + Caddy (HTTPS automático).
+# Uso: docker compose -f docker-compose.prod.yml --env-file .env.production up -d
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-ccva}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?define POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB:-ccva}
+    volumes:
+      - ccva-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-ccva} -d ${POSTGRES_DB:-ccva}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  # Servicio de una sola ejecución para aplicar migraciones (y opcionalmente seed).
+  # Uso: docker compose -f docker-compose.prod.yml --env-file .env.production run --rm migrate
+  migrate:
+    build:
+      context: .
+      target: builder
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER:-ccva}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-ccva}
+    command: pnpm db:migrate
+    restart: "no"
+    profiles: ["tools"]
+
+  app:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER:-ccva}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-ccva}
+      ADMIN_USER: ${ADMIN_USER:?define ADMIN_USER}
+      ADMIN_PASSWORD_HASH: ${ADMIN_PASSWORD_HASH:?define ADMIN_PASSWORD_HASH}
+      SESSION_SECRET: ${SESSION_SECRET:?define SESSION_SECRET}
+      UPLOAD_DIR: /app/data/uploads
+    volumes:
+      - ccva-uploads:/app/data/uploads
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on:
+      - app
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      DOMAIN: ${DOMAIN:-localhost}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ccva-caddy-data:/data
+      - ccva-caddy-config:/config
+
+volumes:
+  ccva-db-data:
+  ccva-uploads:
+  ccva-caddy-data:
+  ccva-caddy-config:
