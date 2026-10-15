@@ -27,7 +27,8 @@ export default async function HomePage({ searchParams }: Props) {
 
   const [categories, result] = await Promise.all([
     listCategories(),
-    listItemsPage(filters, page, PAGE_SIZE),
+    // los no disponibles quedan al final, después de todos los disponibles
+    listItemsPage({ ...filters, availableFirst: true }, page, PAGE_SIZE),
   ]);
   const results = result.items;
 

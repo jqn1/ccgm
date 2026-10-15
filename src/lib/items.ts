@@ -29,6 +29,8 @@ export type ItemFilters = {
   categoryId?: number;
   available?: boolean;
   sort?: ItemSort;
+  /** muestra primero los disponibles y al final los no disponibles */
+  availableFirst?: boolean;
 };
 
 export type ItemPage = {
@@ -107,7 +109,12 @@ function allConditions(filters: ItemFilters): SQL | undefined {
   return conditions.length > 0 ? and(...conditions) : undefined;
 }
 
-function orderFor(sort: ItemSort | undefined): SQL[] {
+function orderFor({ sort, availableFirst }: ItemFilters): SQL[] {
+  const byAvailability = availableFirst ? [desc(items.available)] : [];
+  return [...byAvailability, ...orderBySort(sort)];
+}
+
+function orderBySort(sort: ItemSort | undefined): SQL[] {
   switch (sort) {
     case "recientes":
       return [desc(items.createdAt), desc(items.id)];
@@ -125,7 +132,7 @@ export async function listItems(filters: ItemFilters = {}): Promise<ItemWithCate
     .from(items)
     .innerJoin(categories, eq(items.categoryId, categories.id))
     .where(allConditions(filters))
-    .orderBy(...orderFor(filters.sort));
+    .orderBy(...orderFor(filters));
 }
 
 /** Una página de resultados más los totales, para catálogo y panel. */
@@ -161,7 +168,7 @@ export async function listItemsPage(
     .from(items)
     .innerJoin(categories, eq(items.categoryId, categories.id))
     .where(where)
-    .orderBy(...orderFor(filters.sort))
+    .orderBy(...orderFor(filters))
     .limit(pageSize)
     .offset((current - 1) * pageSize);
 
