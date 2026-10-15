@@ -6,16 +6,19 @@ import { z } from "zod";
 
 import {
   checkCredentials,
-  clearSessionCookie,
+  createSession,
+  destroyAllSessions,
+  destroySession,
   requireSession,
-  setSessionCookie,
 } from "@/lib/auth";
 import {
   deleteCoverFile,
   downloadAndSaveCover,
+  isAllowedCoverUrl,
   saveUploadedCover,
 } from "@/lib/covers";
 import { normalizeIsbn } from "@/lib/isbn";
+import { clientIp, RateLimiter } from "@/lib/rate-limit";
 import {
   createCategory,
   createItem,
@@ -23,6 +26,7 @@ import {
   deleteItem,
   findItemsByIsbn,
   getItemById,
+  isCoverInUse,
   moveCategory,
   renameCategory,
   setItemAvailability,
@@ -60,6 +64,18 @@ function revalidateCatalog() {
 
 const MAX_UPLOAD_BYTES = 12 * 1024 * 1024;
 
+// Fuerza bruta: 5 intentos fallidos por IP cada 15 min, y un tope global por
+// usuario (30 por hora) para frenar ataques repartidos entre muchas IPs.
+const loginFailuresByIp = new RateLimiter(5, 15 * 60 * 1000);
+const loginFailuresByUser = new RateLimiter(30, 60 * 60 * 1000);
+
+function waitMessage(seconds: number): string {
+  const minutes = Math.ceil(seconds / 60);
+  return `Demasiados intentos fallidos. Espera ${minutes} ${
+    minutes === 1 ? "minuto" : "minutos"
+  } e intenta de nuevo.`;
+}
+
 export async function loginAction(
   _prev: LoginState,
   formData: FormData,
@@ -71,18 +87,46 @@ export async function loginAction(
   if (!parsed.success) {
     return { error: "Ingresa usuario y contraseña" };
   }
-  if (!checkCredentials(parsed.data.user, parsed.data.password)) {
-    return { error: "Usuario o contraseña incorrectos" };
+
+  const ip = await clientIp();
+  const userKey = parsed.data.user.trim().toLowerCase();
+  const blocked = Math.max(
+    loginFailuresByIp.blockedFor(ip),
+    loginFailuresByUser.blockedFor(userKey),
+  );
+  if (blocked > 0) {
+    return { error: waitMessage(blocked) };
   }
 
-  await setSessionCookie(parsed.data.user.trim());
+  if (!(await checkCredentials(parsed.data.user, parsed.data.password))) {
+    loginFailuresByIp.hit(ip);
+    loginFailuresByUser.hit(userKey);
+    const nowBlocked = loginFailuresByIp.blockedFor(ip);
+    return {
+      error: nowBlocked > 0 ? waitMessage(nowBlocked) : "Usuario o contraseña incorrectos",
+    };
+  }
+
+  loginFailuresByIp.reset(ip);
+  await createSession(parsed.data.user.trim());
 
   const next = formData.get("next");
   redirect(typeof next === "string" && next.startsWith("/admin") ? next : "/admin");
 }
 
 export async function logoutAction(): Promise<void> {
-  await clearSessionCookie();
+  await destroySession();
+  redirect("/admin/login");
+}
+
+/** Cierra la sesión en todos los dispositivos (p. ej. si se olvidó abierta en un PC compartido). */
+export async function logoutAllAction(): Promise<void> {
+  try {
+    await requireSession();
+  } catch {
+    redirect("/admin/login");
+  }
+  await destroyAllSessions();
   redirect("/admin/login");
 }
 
@@ -124,7 +168,11 @@ export async function saveItemAction(input: {
     if (input.id) {
       const previous = await getItemById(input.id);
       const updated = await updateItem(input.id, payload);
-      if (previous?.coverPath && previous.coverPath !== updated.coverPath) {
+      if (
+        previous?.coverPath &&
+        previous.coverPath !== updated.coverPath &&
+        !(await isCoverInUse(previous.coverPath))
+      ) {
         await deleteCoverFile(previous.coverPath);
       }
       revalidateCatalog();
@@ -153,7 +201,9 @@ export async function deleteItemAction(id: number): Promise<ActionResult> {
   if (!item) {
     return { ok: false, error: "El ejemplar ya no existe." };
   }
-  await deleteCoverFile(item.coverPath);
+  if (item.coverPath && !(await isCoverInUse(item.coverPath))) {
+    await deleteCoverFile(item.coverPath);
+  }
   revalidateCatalog();
   return { ok: true };
 }
@@ -213,8 +263,8 @@ export async function coverFromUrlAction(
     return { ok: false, error: "Tu sesión expiró. Vuelve a iniciar sesión." };
   }
 
-  if (!/^https?:\/\//.test(url)) {
-    return { ok: false, error: "URL de portada inválida" };
+  if (!isAllowedCoverUrl(url)) {
+    return { ok: false, error: "URL de portada no permitida" };
   }
 
   const path = await downloadAndSaveCover(url);

@@ -7,6 +7,38 @@ import path from "node:path";
 import sharp from "sharp";
 
 const MAX_DOWNLOAD_BYTES = 10 * 1024 * 1024; // 10 MB
+const MAX_REDIRECTS = 3;
+
+/**
+ * Dominios desde los que se descargan portadas automáticas (las fuentes de
+ * isbn-lookup.ts y sus CDN). Cualquier otra URL se rechaza: evita que el
+ * servidor sirva de puente hacia la red interna o el servicio de metadatos
+ * de la nube (SSRF).
+ */
+const ALLOWED_COVER_HOSTS = [
+  "books.google.com",
+  "books.googleusercontent.com",
+  "googleapis.com",
+  "openlibrary.org",
+  "archive.org",
+  "buscalibre.cl",
+  "buscalibre.com",
+];
+
+export function isAllowedCoverUrl(raw: string): boolean {
+  let url: URL;
+  try {
+    url = new URL(raw);
+  } catch {
+    return false;
+  }
+  if (url.protocol !== "https:" && url.protocol !== "http:") return false;
+  if (url.username || url.password || (url.port && url.port !== "443" && url.port !== "80")) {
+    return false;
+  }
+  const host = url.hostname.toLowerCase();
+  return ALLOWED_COVER_HOSTS.some((allowed) => host === allowed || host.endsWith(`.${allowed}`));
+}
 
 export function uploadsDir(): string {
   return path.resolve(
@@ -44,18 +76,54 @@ export async function saveUploadedCover(file: File): Promise<string> {
   return saveBuffer(buffer);
 }
 
+/** Sigue redirecciones a mano para validar cada salto contra la lista permitida. */
+async function fetchAllowed(url: string, signal: AbortSignal): Promise<Response | null> {
+  let current = url;
+  for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
+    if (!isAllowedCoverUrl(current)) return null;
+    const res = await fetch(current, { redirect: "manual", signal });
+    if (res.status >= 300 && res.status < 400) {
+      const location = res.headers.get("location");
+      if (!location) return null;
+      current = new URL(location, current).toString();
+      continue;
+    }
+    return res;
+  }
+  return null;
+}
+
+/** Lee el cuerpo cortando apenas pasa el máximo (no confía en Content-Length). */
+async function readLimited(res: Response, max: number): Promise<Buffer | null> {
+  if (!res.body) return null;
+  const reader = res.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > max) {
+      await reader.cancel();
+      return null;
+    }
+    chunks.push(value);
+  }
+  return Buffer.concat(chunks);
+}
+
 export async function downloadAndSaveCover(url: string): Promise<string | null> {
   try {
-    const res = await fetch(url, { signal: AbortSignal.timeout(12000) });
-    if (!res.ok) return null;
+    const res = await fetchAllowed(url, AbortSignal.timeout(12000));
+    if (!res?.ok) return null;
     const type = res.headers.get("content-type") ?? "";
     if (!type.startsWith("image/")) return null;
 
     const length = Number(res.headers.get("content-length") ?? 0);
     if (length > MAX_DOWNLOAD_BYTES) return null;
 
-    const buffer = Buffer.from(await res.arrayBuffer());
-    if (buffer.byteLength > MAX_DOWNLOAD_BYTES) return null;
+    const buffer = await readLimited(res, MAX_DOWNLOAD_BYTES);
+    if (!buffer) return null;
 
     return await saveBuffer(buffer);
   } catch {

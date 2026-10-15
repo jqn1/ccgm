@@ -11,7 +11,7 @@ import {
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-import { logoutAction } from "@/app/admin/actions";
+import { logoutAction, logoutAllAction } from "@/app/admin/actions";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
@@ -79,6 +79,25 @@ function UserFooter({ user }: { user: string }) {
         >
           <LogOut className="size-4" aria-hidden /> Cerrar sesión
         </Button>
+      </form>
+      <form
+        action={logoutAllAction}
+        onSubmit={(event) => {
+          if (
+            !window.confirm(
+              "Se cerrará la sesión en todos los dispositivos donde esté abierto el panel, incluido este. ¿Continuar?",
+            )
+          ) {
+            event.preventDefault();
+          }
+        }}
+      >
+        <button
+          type="submit"
+          className="px-3 text-left text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+        >
+          Cerrar sesión en todos los dispositivos
+        </button>
       </form>
     </div>
   );

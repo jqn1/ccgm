@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { COVER_NAME_PATTERN } from "./constants";
 import { isValidIsbn } from "./isbn";
 
 export const itemFormSchema = z.object({
@@ -45,7 +46,8 @@ export const itemFormSchema = z.object({
     .min(1, {
       message: "Agrega una portada (búscala por ISBN, tómale una foto o súbela)",
     })
-    .max(200, { message: "Portada inválida" }),
+    .max(200, { message: "Portada inválida" })
+    .regex(COVER_NAME_PATTERN, { message: "Portada inválida. Vuelve a subirla." }),
   available: z.boolean(),
   locationCode: z
     .string()

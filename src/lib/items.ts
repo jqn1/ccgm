@@ -8,6 +8,7 @@ import {
   eq,
   gte,
   ilike,
+  lt,
   ne,
   or,
   sql,
@@ -387,6 +388,22 @@ export async function getRecentItems(limit = 5): Promise<ItemWithCategory[]> {
     .limit(limit);
 }
 
+/** ¿Algún ejemplar usa este archivo de portada? (para no borrarlo si es compartido) */
+export async function isCoverInUse(coverPath: string): Promise<boolean> {
+  const [row] = await db
+    .select({ id: items.id })
+    .from(items)
+    .where(eq(items.coverPath, coverPath))
+    .limit(1);
+  return Boolean(row);
+}
+
 export async function registerVisit(pathName: string): Promise<void> {
   await db.insert(visits).values({ path: pathName });
+}
+
+/** Borra visitas de hace más de 180 días (el panel solo muestra 14). */
+export async function purgeOldVisits(): Promise<void> {
+  const cutoff = new Date(Date.now() - 180 * 24 * 60 * 60 * 1000);
+  await db.delete(visits).where(lt(visits.createdAt, cutoff));
 }

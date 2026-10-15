@@ -77,7 +77,7 @@ directamente a PostgreSQL respetando el esquema de `src/lib/schema.ts`.
 | `pnpm db:seed` / `pnpm db:reset` | Datos de ejemplo |
 | `pnpm db:studio` | Explorador visual de la base |
 | `pnpm wasm:copy` | Copia el WASM del escáner a `public/zxing` (postinstall) |
-| `./scripts/backup.sh` | Respaldo SQL de la base (contenedor `ccva-db`) |
+| `./scripts/backup.sh [--prod]` | Respaldo de la base (SQL) y de las portadas, con rotación |
 
 ## Estructura
 
@@ -127,7 +127,8 @@ docker compose -f docker-compose.prod.yml --env-file .env.production run --rm mi
 Notas:
 
 - Las portadas viven en el volumen `ccva-uploads`; la base en `ccva-db-data`.
-- Respaldo: `docker compose -f docker-compose.prod.yml exec db pg_dump -U ccva -d ccva > respaldo.sql`
+- Respaldo: `./scripts/backup.sh --prod /var/backups/ccva` (base + portadas). Programarlo con cron
+  y definir `BACKUP_COPY_CMD` para copiarlo fuera del servidor (ver el encabezado del script).
 - La cámara del escáner requiere HTTPS, que Caddy entrega automáticamente.
 
 ## Privacidad y datos

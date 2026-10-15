@@ -25,9 +25,21 @@ describe("verifySessionToken", () => {
     expect(verifySessionToken(token)).toBeNull();
   });
 
-  it("acepta un token válido", async () => {
+  it("acepta un token válido y devuelve el id de sesión", async () => {
     const { createSessionToken } = await import("@/lib/session");
-    const token = createSessionToken("admin");
-    expect(verifySessionToken(token)).toEqual({ user: "admin" });
+    const token = createSessionToken("admin", 60, "sesion-123");
+    expect(verifySessionToken(token)).toEqual({
+      user: "admin",
+      sessionId: "sesion-123",
+    });
+  });
+
+  it("rechaza tokens del formato antiguo sin id de sesión", async () => {
+    const { createHmac } = await import("node:crypto");
+    const payload = Buffer.from(
+      JSON.stringify({ u: "admin", exp: Date.now() + 60_000 }),
+    ).toString("base64url");
+    const signature = createHmac("sha256", "test-secret").update(payload).digest("hex");
+    expect(verifySessionToken(`${payload}.${signature}`)).toBeNull();
   });
 });

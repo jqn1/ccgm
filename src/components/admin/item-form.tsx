@@ -147,7 +147,9 @@ export function ItemForm({
 
       if (!res.ok) {
         toast.error(
-          data?.error ?? "No encontramos datos para ese ISBN. Completa a mano.",
+          res.status === 401
+            ? "Tu sesión expiró. Vuelve a iniciar sesión."
+            : (data?.error ?? "No encontramos datos para ese ISBN. Completa a mano."),
         );
         return;
       }

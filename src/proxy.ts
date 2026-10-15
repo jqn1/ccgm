@@ -13,7 +13,7 @@ export function proxy(request: NextRequest) {
     request.cookies.get(SESSION_COOKIE)?.value,
   );
 
-  if (pathname.startsWith("/api/export")) {
+  if (pathname.startsWith("/api/export") || pathname.startsWith("/api/isbn")) {
     if (!session) {
       return NextResponse.json({ error: "No autorizado" }, { status: 401 });
     }
@@ -32,5 +32,5 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/admin/:path*", "/api/export/:path*"],
+  matcher: ["/admin/:path*", "/api/export/:path*", "/api/isbn/:path*"],
 };

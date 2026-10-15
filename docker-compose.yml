@@ -7,7 +7,8 @@ services:
       POSTGRES_PASSWORD: ccva
       POSTGRES_DB: ccva
     ports:
-      - "5432:5432"
+      # solo accesible desde este PC (no desde la red local)
+      - "127.0.0.1:5432:5432"
     volumes:
       - ccva-db-data:/var/lib/postgresql/data
     healthcheck:

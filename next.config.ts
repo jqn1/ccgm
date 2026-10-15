@@ -1,7 +1,43 @@
 import type { NextConfig } from "next";
 
+const isDev = process.env.NODE_ENV === "development";
+
+/**
+ * CSP sin nonces (todas las páginas son dinámicas, pero así no hay que tocar
+ * el layout). 'wasm-unsafe-eval' lo necesita el lector de códigos (ZXing-WASM)
+ * y 'unsafe-eval' solo se usa en desarrollo (React lo pide para depurar).
+ */
+const csp = [
+  "default-src 'self'",
+  `script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'${isDev ? " 'unsafe-eval'" : ""}`,
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' blob: data:",
+  "font-src 'self'",
+  `connect-src 'self'${isDev ? " ws: wss:" : ""}`,
+  "media-src 'self' blob:",
+  "worker-src 'self' blob:",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'none'",
+  ...(isDev ? [] : ["upgrade-insecure-requests"]),
+].join("; ");
+
+const securityHeaders = [
+  { key: "Content-Security-Policy", value: csp },
+  { key: "X-Frame-Options", value: "DENY" },
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  // la cámara solo se usa en el panel para escanear códigos de barras
+  { key: "Permissions-Policy", value: "camera=(self), microphone=(), geolocation=()" },
+  ...(isDev
+    ? []
+    : [{ key: "Strict-Transport-Security", value: "max-age=31536000; includeSubDomains" }]),
+];
+
 const nextConfig: NextConfig = {
   output: "standalone",
+  poweredByHeader: false,
   serverExternalPackages: ["postgres", "sharp"],
   experimental: {
     // Las portadas se reducen en el navegador antes de subirlas, pero si eso
@@ -11,6 +47,9 @@ const nextConfig: NextConfig = {
       bodySizeLimit: "13mb",
     },
     proxyClientMaxBodySize: "13mb",
+  },
+  async headers() {
+    return [{ source: "/:path*", headers: securityHeaders }];
   },
 };
 

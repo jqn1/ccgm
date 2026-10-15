@@ -2,7 +2,10 @@ import { requireSession } from "@/lib/auth";
 import { listItems } from "@/lib/items";
 
 function csvEscape(value: unknown): string {
-  const text = value === null || value === undefined ? "" : String(value);
+  let text = value === null || value === undefined ? "" : String(value);
+  // Evita que Excel/Sheets interpreten la celda como fórmula (inyección CSV):
+  // un título como "=HYPERLINK(...)" se exporta como texto.
+  if (/^[=+\-@\t\r]/.test(text)) text = `'${text}`;
   return `"${text.replace(/"/g, '""')}"`;
 }
 

@@ -30,3 +30,9 @@ export const SORT_LABELS: Record<ItemSort, string> = {
   recientes: "Recién llegados",
   codigo: "Código de ubicación",
 };
+
+/**
+ * Nombres de portada que genera la app: subidas (lib/covers.ts) y las del
+ * seed. Se valida al guardar para que nadie apunte a otro archivo.
+ */
+export const COVER_NAME_PATTERN = /^(cover-\d+-[0-9a-f]{8}|seed-\d{3})\.webp$/;
