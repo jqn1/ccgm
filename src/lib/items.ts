@@ -14,9 +14,11 @@ import {
   sql,
   type SQL,
 } from "drizzle-orm";
+import type { AnyPgColumn } from "drizzle-orm/pg-core";
 
 import { db } from "./db";
 import { isUniqueViolation } from "./db-errors";
+import { searchTerms } from "./search";
 import type { ItemSort, ItemType } from "./constants";
 import type { Item } from "./schema";
 import { categories, items, visits } from "./schema";
@@ -62,6 +64,10 @@ function escapeLike(value: string): string {
   return value.replace(/[\\%_]/g, (m) => `\\${m}`);
 }
 
+function unaccentIlike(column: AnyPgColumn, pattern: string): SQL {
+  return sql`unaccent(${column}) ilike unaccent(${pattern})`;
+}
+
 const itemWithCategoryColumns = {
   id: items.id,
   locationCode: items.locationCode,
@@ -83,12 +89,14 @@ const itemWithCategoryColumns = {
 function baseConditions(filters: ItemFilters): SQL[] {
   const conditions: SQL[] = [];
 
-  if (filters.q) {
-    const pattern = `%${escapeLike(filters.q)}%`;
+  // Cada palabra debe aparecer en algún campo, sin importar tildes ni
+  // mayúsculas: "poesia" encuentra "Poesía" (extensión unaccent, migración 0002).
+  for (const term of searchTerms(filters.q ?? "")) {
+    const pattern = `%${escapeLike(term)}%`;
     const search = or(
-      ilike(items.title, pattern),
-      ilike(items.authors, pattern),
-      ilike(categories.name, pattern),
+      unaccentIlike(items.title, pattern),
+      unaccentIlike(items.authors, pattern),
+      unaccentIlike(categories.name, pattern),
       ilike(items.isbn, pattern),
       ilike(items.locationCode, pattern),
     );
