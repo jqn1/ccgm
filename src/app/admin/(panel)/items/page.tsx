@@ -63,7 +63,11 @@ export default async function AdminItemsPage({ searchParams }: Props) {
             <h1 className="text-xl font-semibold tracking-tight">Ejemplares</h1>
             <p className="text-sm text-muted-foreground">
               {result.total} {result.total === 1 ? "resultado" : "resultados"}
-              {filters.q ? ` para “${filters.q}”` : ""}
+              {filters.q
+                ? result.fuzzy
+                  ? ` parecidos a “${filters.q}” (sin coincidencias exactas)`
+                  : ` para “${filters.q}”`
+                : ""}
               {result.pageCount > 1
                 ? ` · mostrando ${(result.page - 1) * PAGE_SIZE + 1}–${
                     (result.page - 1) * PAGE_SIZE + items.length

@@ -1,5 +1,7 @@
+import { sql } from "drizzle-orm";
 import {
   boolean,
+  index,
   integer,
   pgEnum,
   pgTable,
@@ -39,7 +41,22 @@ export const items = pgTable("items", {
   updatedAt: timestamp("updated_at", { withTimezone: true })
     .notNull()
     .defaultNow(),
-});
+  /**
+   * Texto de búsqueda precalculado: título, autor, ISBN y código en
+   * minúsculas y sin tildes. Lo mantiene Postgres (columna generada) y tiene
+   * un índice de trigramas, así que buscar no recorre la tabla completa ni
+   * recalcula unaccent fila por fila. f_unaccent: migración 0003.
+   */
+  searchText: text("search_text").generatedAlwaysAs(
+    sql`f_unaccent(lower(title || ' ' || authors || ' ' || coalesce(isbn, '') || ' ' || location_code))`,
+  ),
+}, (table) => [
+  // búsqueda exacta (LIKE '%…%') y por similitud (<%) sobre el texto normalizado
+  index("items_search_text_trgm").using("gin", table.searchText.op("gin_trgm_ops")),
+  // filtro por categoría (la FK no crea índice) y orden por defecto del catálogo
+  index("items_category_id_idx").on(table.categoryId),
+  index("items_catalog_order_idx").on(table.available.desc().nullsFirst(), table.title.asc(), table.id.asc()),
+]);
 
 export const visits = pgTable("visits", {
   id: serial("id").primaryKey(),

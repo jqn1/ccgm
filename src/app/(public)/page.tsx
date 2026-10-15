@@ -50,6 +50,16 @@ export default async function HomePage({ searchParams }: Props) {
         <CatalogFilters categories={categories} />
       </Suspense>
 
+      {result.fuzzy ? (
+        <p
+          role="status"
+          className="mt-5 rounded-lg border border-amber-500/40 bg-amber-50 px-4 py-2.5 text-sm text-amber-950 dark:bg-amber-950/30 dark:text-amber-100"
+        >
+          No encontramos <strong>“{filters.q}”</strong> tal cual. Te mostramos los
+          resultados más parecidos; revisa si hay algún error de escritura.
+        </p>
+      ) : null}
+
       <div className="mt-5 flex items-baseline justify-between gap-3">
         <p className="text-sm text-muted-foreground">
           <span className="font-medium text-foreground">{result.total}</span>{" "}

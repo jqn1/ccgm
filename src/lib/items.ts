@@ -7,23 +7,24 @@ import {
   desc,
   eq,
   gte,
-  ilike,
+  inArray,
   lt,
   ne,
   or,
   sql,
   type SQL,
 } from "drizzle-orm";
-import type { AnyPgColumn } from "drizzle-orm/pg-core";
 
 import { db } from "./db";
 import { isUniqueViolation } from "./db-errors";
+import { cachedQuery } from "./query-cache";
 import { searchTerms } from "./search";
 import type { ItemSort, ItemType } from "./constants";
 import type { Item } from "./schema";
 import { categories, items, visits } from "./schema";
 
-export type ItemWithCategory = Item & { categoryName: string };
+// search_text es interno de la búsqueda: no se envía a las páginas
+export type ItemWithCategory = Omit<Item, "searchText"> & { categoryName: string };
 
 export type { ItemSort };
 
@@ -45,6 +46,8 @@ export type ItemPage = {
   availableTotal: number;
   page: number;
   pageCount: number;
+  /** true si no hubo coincidencias exactas y se muestran resultados parecidos */
+  fuzzy: boolean;
 };
 
 export type ItemInput = {
@@ -64,10 +67,6 @@ function escapeLike(value: string): string {
   return value.replace(/[\\%_]/g, (m) => `\\${m}`);
 }
 
-function unaccentIlike(column: AnyPgColumn, pattern: string): SQL {
-  return sql`unaccent(${column}) ilike unaccent(${pattern})`;
-}
-
 const itemWithCategoryColumns = {
   id: items.id,
   locationCode: items.locationCode,
@@ -85,38 +84,80 @@ const itemWithCategoryColumns = {
   categoryName: categories.name,
 };
 
-/** Filtros sin el de disponibilidad (para contar disponibles aparte). */
-function baseConditions(filters: ItemFilters): SQL[] {
-  const conditions: SQL[] = [];
+/*
+ * Búsqueda
+ *
+ * 1. Exacta: cada palabra debe aparecer (sin tildes ni mayúsculas) en el
+ *    texto precalculado `search_text` o en el nombre de la categoría.
+ *    Usa el índice GIN de trigramas: no recorre la tabla completa.
+ * 2. Por similitud: solo si la exacta no encontró nada. Tolera faltas de
+ *    ortografía ("garsia" → "García") con pg_trgm, también indexado.
+ */
 
-  // Cada palabra debe aparecer en algún campo, sin importar tildes ni
-  // mayúsculas: "poesia" encuentra "Poesía" (extensión unaccent, migración 0002).
-  for (const term of searchTerms(filters.q ?? "")) {
-    const pattern = `%${escapeLike(term)}%`;
-    const search = or(
-      unaccentIlike(items.title, pattern),
-      unaccentIlike(items.authors, pattern),
-      unaccentIlike(categories.name, pattern),
-      ilike(items.isbn, pattern),
-      ilike(items.locationCode, pattern),
-    );
-    if (search) conditions.push(search);
-  }
-  if (filters.type) {
-    conditions.push(eq(items.type, filters.type));
-  }
-  if (filters.categoryId) {
-    conditions.push(eq(items.categoryId, filters.categoryId));
-  }
+/** Similitud mínima por palabra (0–1). Medida con el catálogo real: "poecia"→"poesía" da 0,43. */
+const FUZZY_MIN_SIMILARITY = 0.4;
+/** Se descartan resultados muy por debajo del mejor (ruido como "rayuel" → "Ray"). */
+const FUZZY_MAX_GAP = 0.2;
+/** Tope de candidatos: la similitud solo tiene sentido para los mejores. */
+const FUZZY_MAX_CANDIDATES = 200;
+/** Palabras más cortas no aportan trigramas útiles y solo meten ruido. */
+const FUZZY_MIN_TERM_LENGTH = 3;
+
+type TermMatches = { terms: string[]; categoryIds: number[][] };
+
+/**
+ * Categorías que coinciden con cada palabra. La tabla tiene pocas filas, así
+ * que se resuelve en una sola consulta y luego se filtra items por id (usa
+ * índice); un OR contra la tabla unida obligaría a recorrer todos los items.
+ */
+async function categoriesMatching(
+  terms: string[],
+  mode: "exact" | "fuzzy",
+): Promise<number[][]> {
+  const result = terms.map(() => [] as number[]);
+  if (terms.length === 0) return result;
+
+  const values = sql.join(
+    terms.map((term, index) => sql`(${index}::int, ${term}::text)`),
+    sql`, `,
+  );
+  const match =
+    mode === "exact"
+      ? sql`f_unaccent(lower(c.name)) like '%' || f_unaccent(lower(t.term)) || '%'`
+      : sql`word_similarity(f_unaccent(lower(t.term)), f_unaccent(lower(c.name))) >= ${FUZZY_MIN_SIMILARITY}`;
+
+  const rows = await db.execute<{ ord: number; id: number }>(sql`
+    select t.ord, c.id
+    from (values ${values}) as t(ord, term)
+    join ${categories} c on ${match}
+  `);
+  for (const row of rows) result[Number(row.ord)].push(Number(row.id));
+  return result;
+}
+
+async function exactTermMatches(q: string | undefined): Promise<TermMatches> {
+  const terms = searchTerms(q ?? "").map(escapeLike);
+  return { terms, categoryIds: await categoriesMatching(terms, "exact") };
+}
+
+/** Filtros de tipo y categoría elegidos por la persona (sin texto ni disponibilidad). */
+function facetConditions(filters: ItemFilters): SQL[] {
+  const conditions: SQL[] = [];
+  if (filters.type) conditions.push(eq(items.type, filters.type));
+  if (filters.categoryId) conditions.push(eq(items.categoryId, filters.categoryId));
   return conditions;
 }
 
-function allConditions(filters: ItemFilters): SQL | undefined {
-  const conditions = baseConditions(filters);
-  if (filters.available !== undefined) {
-    conditions.push(eq(items.available, filters.available));
-  }
-  return conditions.length > 0 ? and(...conditions) : undefined;
+function exactTextConditions({ terms, categoryIds }: TermMatches): SQL[] {
+  return terms.map((term, index) => {
+    const inText = sql`${items.searchText} like '%' || f_unaccent(lower(${term})) || '%'`;
+    const ids = categoryIds[index];
+    return ids.length > 0 ? (or(inText, inArray(items.categoryId, ids)) as SQL) : inText;
+  });
+}
+
+function availabilityCondition(filters: ItemFilters): SQL[] {
+  return filters.available === undefined ? [] : [eq(items.available, filters.available)];
 }
 
 function orderFor({ sort, availableFirst }: ItemFilters): SQL[] {
@@ -137,58 +178,165 @@ function orderBySort(sort: ItemSort | undefined): SQL[] {
 
 /** Todos los ejemplares que cumplen los filtros (exportaciones). */
 export async function listItems(filters: ItemFilters = {}): Promise<ItemWithCategory[]> {
+  const text = exactTextConditions(await exactTermMatches(filters.q));
+  const conditions = [...facetConditions(filters), ...text, ...availabilityCondition(filters)];
   return db
     .select(itemWithCategoryColumns)
     .from(items)
     .innerJoin(categories, eq(items.categoryId, categories.id))
-    .where(allConditions(filters))
+    .where(conditions.length > 0 ? and(...conditions) : undefined)
     .orderBy(...orderFor(filters));
 }
 
-/** Una página de resultados más los totales, para catálogo y panel. */
+/**
+ * Una página de resultados más los totales, para catálogo y panel. Si una
+ * búsqueda de texto no encuentra nada, prueba por similitud (`fuzzy: true`).
+ * El resultado queda en caché hasta que alguien edita el catálogo.
+ */
 export async function listItemsPage(
   filters: ItemFilters,
   page: number,
   pageSize: number,
 ): Promise<ItemPage> {
-  const base = baseConditions(filters);
-  const where = allConditions(filters);
+  return cachedQuery(`page:${JSON.stringify([filters, page, pageSize])}`, async () => {
+    const exact = await exactPage(filters, page, pageSize);
+    if (exact.total > 0 || !filters.q) return exact;
+    return (await fuzzyPage(filters, page, pageSize)) ?? exact;
+  });
+}
 
-  const [[totals], [filtered]] = await Promise.all([
-    db
-      .select({
-        availableTotal: sql<number>`count(*) filter (where ${items.available})`.mapWith(Number),
-      })
-      .from(items)
-      .innerJoin(categories, eq(items.categoryId, categories.id))
-      .where(base.length > 0 ? and(...base) : undefined),
-    db
-      .select({ total: count() })
-      .from(items)
-      .innerJoin(categories, eq(items.categoryId, categories.id))
-      .where(where),
-  ]);
+async function exactPage(
+  filters: ItemFilters,
+  page: number,
+  pageSize: number,
+): Promise<ItemPage> {
+  const base = [
+    ...facetConditions(filters),
+    ...exactTextConditions(await exactTermMatches(filters.q)),
+  ];
 
-  const total = Number(filtered.total);
+  // un solo conteo para el total y los disponibles
+  const [counts] = await db
+    .select({
+      all: count(),
+      available: sql<number>`count(*) filter (where ${items.available})`.mapWith(Number),
+    })
+    .from(items)
+    .where(base.length > 0 ? and(...base) : undefined);
+
+  const all = Number(counts.all);
+  const availableCount = Number(counts.available);
+  const total =
+    filters.available === undefined
+      ? all
+      : filters.available
+        ? availableCount
+        : all - availableCount;
   const pageCount = Math.max(1, Math.ceil(total / pageSize));
   const current = Math.min(Math.max(1, page), pageCount);
+
+  const where = [...base, ...availabilityCondition(filters)];
+  const rows =
+    total === 0
+      ? []
+      : await db
+          .select(itemWithCategoryColumns)
+          .from(items)
+          .innerJoin(categories, eq(items.categoryId, categories.id))
+          .where(where.length > 0 ? and(...where) : undefined)
+          .orderBy(...orderFor(filters))
+          .limit(pageSize)
+          .offset((current - 1) * pageSize);
+
+  return {
+    items: rows,
+    total,
+    availableTotal: filters.available === false ? 0 : Math.min(availableCount, total),
+    page: current,
+    pageCount,
+    fuzzy: false,
+  };
+}
+
+async function fuzzyPage(
+  filters: ItemFilters,
+  page: number,
+  pageSize: number,
+): Promise<ItemPage | null> {
+  const terms = searchTerms(filters.q ?? "").filter(
+    (term) => term.length >= FUZZY_MIN_TERM_LENGTH,
+  );
+  if (terms.length === 0) return null;
+  const categoryIds = await categoriesMatching(terms, "fuzzy");
+
+  // Cada palabra debe parecerse a algo del ejemplar; el puntaje es el promedio.
+  const termConditions = terms.map((term, index) => {
+    // `<%` (word similarity) usa el índice GIN; el umbral se fija en la transacción
+    const similar = sql`f_unaccent(lower(${term})) <% ${items.searchText}`;
+    const ids = categoryIds[index];
+    return ids.length > 0 ? (or(similar, inArray(items.categoryId, ids)) as SQL) : similar;
+  });
+  const score = sql<number>`(${sql.join(
+    terms.map(
+      (term) =>
+        sql`greatest(word_similarity(f_unaccent(lower(${term})), ${items.searchText}), word_similarity(f_unaccent(lower(${term})), f_unaccent(lower(${categories.name}))))`,
+    ),
+    sql` + `,
+  )}) / ${terms.length}`.mapWith(Number);
+
+  const where = [...facetConditions(filters), ...termConditions, ...availabilityCondition(filters)];
+
+  const candidates = await db.transaction(async (tx) => {
+    // Ajustes solo para esta transacción (no afectan otras consultas del pool):
+    // - el umbral de `<%`
+    // - Postgres no sabe estimar cuántas filas pasan `<%` y suele preferir
+    //   recorrer la tabla entera; con 10.000 ejemplares eso tarda ~65 ms contra
+    //   ~9 ms usando el índice de trigramas, así que se lo prohibimos aquí.
+    await tx.execute(
+      sql`select set_config('pg_trgm.word_similarity_threshold', ${String(FUZZY_MIN_SIMILARITY)}, true), set_config('enable_seqscan', 'off', true)`,
+    );
+    return tx
+      .select({ id: items.id, available: items.available, title: items.title, score })
+      .from(items)
+      .innerJoin(categories, eq(items.categoryId, categories.id))
+      .where(and(...where))
+      .orderBy(desc(score))
+      .limit(FUZZY_MAX_CANDIDATES);
+  });
+  if (candidates.length === 0) return null;
+
+  const cutoff = Math.max(FUZZY_MIN_SIMILARITY, candidates[0].score - FUZZY_MAX_GAP);
+  const kept = candidates
+    .filter((candidate) => candidate.score >= cutoff)
+    .sort(
+      (a, b) =>
+        (filters.availableFirst ? Number(b.available) - Number(a.available) : 0) ||
+        b.score - a.score ||
+        a.title.localeCompare(b.title, "es"),
+    );
+
+  const total = kept.length;
+  const pageCount = Math.max(1, Math.ceil(total / pageSize));
+  const current = Math.min(Math.max(1, page), pageCount);
+  const pageIds = kept
+    .slice((current - 1) * pageSize, current * pageSize)
+    .map((candidate) => candidate.id);
 
   const rows = await db
     .select(itemWithCategoryColumns)
     .from(items)
     .innerJoin(categories, eq(items.categoryId, categories.id))
-    .where(where)
-    .orderBy(...orderFor(filters))
-    .limit(pageSize)
-    .offset((current - 1) * pageSize);
+    .where(inArray(items.id, pageIds));
+  const byId = new Map(rows.map((row) => [row.id, row]));
 
   return {
-    items: rows,
+    items: pageIds.map((id) => byId.get(id)).filter((row) => row !== undefined),
     total,
     availableTotal:
-      filters.available === false ? 0 : Math.min(totals.availableTotal, total),
+      filters.available === false ? 0 : kept.filter((candidate) => candidate.available).length,
     page: current,
     pageCount,
+    fuzzy: true,
   };
 }
 
@@ -288,7 +436,9 @@ export async function setItemAvailability(
 }
 
 export async function listCategories() {
-  return db.select().from(categories).orderBy(asc(categories.sortOrder), asc(categories.name));
+  return cachedQuery("categories", () =>
+    db.select().from(categories).orderBy(asc(categories.sortOrder), asc(categories.name)),
+  );
 }
 
 export async function createCategory(name: string) {

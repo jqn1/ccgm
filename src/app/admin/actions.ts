@@ -19,6 +19,7 @@ import {
 } from "@/lib/covers";
 import { isUniqueViolation } from "@/lib/db-errors";
 import { normalizeIsbn } from "@/lib/isbn";
+import { invalidateCatalogCache } from "@/lib/query-cache";
 import { clientIp, RateLimiter } from "@/lib/rate-limit";
 import {
   createCategory,
@@ -56,6 +57,7 @@ export type SaveItemResult =
 export type LoginState = { error?: string };
 
 function revalidateCatalog() {
+  invalidateCatalogCache();
   revalidatePath("/");
   revalidatePath("/libro/[code]", "page");
   revalidatePath("/admin");
