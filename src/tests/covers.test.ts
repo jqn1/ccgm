@@ -3,7 +3,9 @@ import { describe, expect, it, vi } from "vitest";
 import { COVER_NAME_PATTERN } from "@/lib/constants";
 
 vi.mock("server-only", () => ({}));
-vi.mock("sharp", () => ({ default: vi.fn() }));
+vi.mock("sharp", () => ({
+  default: Object.assign(vi.fn(), { cache: vi.fn(), concurrency: vi.fn() }),
+}));
 
 const { isAllowedCoverUrl } = await import("@/lib/covers");
 

@@ -78,6 +78,8 @@ directamente a PostgreSQL respetando el esquema de `src/lib/schema.ts`.
 | `pnpm db:studio` | Explorador visual de la base |
 | `pnpm wasm:copy` | Copia el WASM del escáner a `public/zxing` (postinstall) |
 | `./scripts/backup.sh [--prod]` | Respaldo de la base (SQL) y de las portadas, con rotación |
+| `pnpm migrate:bundle` | Empaqueta el migrador en `dist/migrate.mjs` (lo usa la imagen Docker) |
+| `sudo ./scripts/setup-swap.sh 2G` | Crea swap en la VM (una sola vez) |
 
 ## Estructura
 
@@ -98,24 +100,32 @@ data/uploads/            # portadas (ignoradas por git)
 
 ## Deploy (Docker + Caddy en Oracle Cloud)
 
-Requisitos: una VM en Oracle Cloud Always Free (Ubuntu, 1 GB RAM sirve),
-puertos 80 y 443 abiertos y un dominio o subdominio apuntando a la IP.
+Requisitos: una VM en Oracle Cloud Always Free (Ubuntu), puertos 80 y 443
+abiertos y un dominio o subdominio apuntando a la IP. Sirve la VM de 1 GB
+(`VM.Standard.E2.1.Micro`); si hay cupo, la **Ampere A1** (también gratis,
+hasta 4 OCPU y 24 GB) da mucho más margen.
+
+**La imagen no se construye en la VM.** `next build` necesita más de 1 GB de
+RAM, así que GitHub Actions (`.github/workflows/docker.yml`) la construye en
+cada push a `main` y la publica en `ghcr.io/jqn1/ccgm` (amd64 y arm64).
 
 ```bash
-# En el servidor
+# En el servidor (una sola vez)
 git clone <repo> && cd ccgm
-cp .env.production.example .env.production   # completar valores (ver abajo)
+sudo ./scripts/setup-swap.sh 2G                # colchón de memoria para picos
+cp .env.production.example .env.production     # completar valores (ver abajo)
 
-# 1. Levantar base de datos y aplicar migraciones (servicio "migrate")
-docker compose -f docker-compose.prod.yml --env-file .env.production up -d --build db
+# Si el paquete de GHCR es privado: token con permiso read:packages
+echo <TOKEN> | docker login ghcr.io -u <usuario-github> --password-stdin
+
+# Descargar la imagen, migrar la base y levantar todo
+docker compose -f docker-compose.prod.yml --env-file .env.production pull
 docker compose -f docker-compose.prod.yml --env-file .env.production run --rm migrate
-
-# 2. Levantar app + Caddy (HTTPS automático)
-docker compose -f docker-compose.prod.yml --env-file .env.production up -d --build
-
-# Opcional: cargar datos de ejemplo
-docker compose -f docker-compose.prod.yml --env-file .env.production run --rm migrate pnpm db:seed
+docker compose -f docker-compose.prod.yml --env-file .env.production up -d
 ```
+
+Para actualizar después de un push a `main`: los mismos `pull`, `run --rm migrate`
+y `up -d` (las migraciones ya aplicadas se saltan solas).
 
 `.env.production` necesita:
 
@@ -123,17 +133,29 @@ docker compose -f docker-compose.prod.yml --env-file .env.production run --rm mi
 - `POSTGRES_PASSWORD` (clave nueva)
 - `ADMIN_USER` y `ADMIN_PASSWORD_HASH` (generado con `scripts/hash-password.ts`)
 - `SESSION_SECRET` (`openssl rand -hex 32`)
+- Opcional: `APP_IMAGE` para fijar una versión (ej. `ghcr.io/jqn1/ccgm:a1b2c3d`)
 
 Notas:
 
-- Las portadas viven en el volumen `ccva-uploads`; la base en `ccva-db-data`.
+- Memoria: la base tiene un tope de 384 MB, la app de 448 MB y Caddy de 96 MB
+  (`deploy.resources.limits`); PostgreSQL viene ajustado para ese tamaño.
+- Caddy comprime las respuestas y sirve las portadas directo del volumen
+  `ccva-uploads`, sin pasar por Node. La base vive en `ccva-db-data`.
+- Salud: `GET /api/health` responde 200 si la app y la base están bien. Docker
+  lo usa para reiniciar la app, y conviene apuntar un monitor externo gratuito
+  (UptimeRobot o similar) a `https://<dominio>/api/health` para recibir avisos.
+- Logs: rotan solos (3 archivos de 10 MB por servicio). Ver con
+  `docker compose -f docker-compose.prod.yml logs -f app`.
 - Respaldo: `./scripts/backup.sh --prod /var/backups/ccva` (base + portadas). Programarlo con cron
   y definir `BACKUP_COPY_CMD` para copiarlo fuera del servidor (ver el encabezado del script).
+- Construir la imagen en la propia máquina (necesita ~2 GB entre RAM y swap):
+  `docker compose -f docker-compose.prod.yml --env-file .env.production build`.
+- Datos de ejemplo (opcional, también compila): `... run --rm seed`.
 - La cámara del escáner requiere HTTPS, que Caddy entrega automáticamente.
 
 ## Privacidad y datos
 
 - El catálogo público no pide cuentas ni datos personales.
-- El panel usa una cuenta compartida del equipo gestor (cookie firmada).
+- El panel usa una cuenta compartida del equipo gestor (sesiones en la base, 12 h).
 - Se registra un conteo anónimo de visitas para medir adopción (KPI 3).
 - Los datos son propios y exportables en todo momento (CSV/JSON/pg_dump).

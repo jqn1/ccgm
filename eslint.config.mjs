@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // migrador empaquetado por esbuild (pnpm migrate:bundle)
+    "dist/**",
   ]),
 ]);
 

@@ -6,6 +6,12 @@ import path from "node:path";
 
 import sharp from "sharp";
 
+// Cada portada se procesa una sola vez: la caché de libvips no sirve y ocupa
+// RAM. Un hilo basta (la VM tiene una fracción de CPU) y acota la memoria
+// si suben varias fotos a la vez.
+sharp.cache(false);
+sharp.concurrency(1);
+
 const MAX_DOWNLOAD_BYTES = 10 * 1024 * 1024; // 10 MB
 const MAX_REDIRECTS = 3;
 

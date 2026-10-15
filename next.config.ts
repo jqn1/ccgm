@@ -38,6 +38,9 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   output: "standalone",
   poweredByHeader: false,
+  // En producción comprime Caddy (Caddyfile); que Node lo haga también solo
+  // gasta CPU de la VM. En desarrollo no importa.
+  compress: false,
   serverExternalPackages: ["postgres", "sharp"],
   experimental: {
     // Las portadas se reducen en el navegador antes de subirlas, pero si eso

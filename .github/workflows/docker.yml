@@ -1,0 +1,57 @@
+# Construye la imagen de producción y la publica en GitHub Container Registry.
+# La VM (1 GB de RAM) solo hace `docker compose pull`; `next build` no cabe ahí.
+#
+# Imagen: ghcr.io/<dueño>/<repo>:latest (rama main) y :<sha corto>.
+# Multi-arquitectura: amd64 (VM.Standard.E2.1.Micro) y arm64 (Ampere A1).
+name: Imagen Docker
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "**.md"
+  workflow_dispatch:
+
+concurrency:
+  group: docker-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-qemu-action@v3
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ github.repository }}
+          tags: |
+            type=raw,value=latest,enable={{is_default_branch}}
+            type=sha,format=short,prefix=
+
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          # reutiliza capas entre builds (pnpm install no se repite si no cambió el lockfile)
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
