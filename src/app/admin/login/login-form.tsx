@@ -1,6 +1,7 @@
 "use client";
 
-import { AlertCircle, Library } from "lucide-react";
+import { AlertCircle, ArrowLeft, Library } from "lucide-react";
+import Link from "next/link";
 import { useActionState } from "react";
 
 import { loginAction, type LoginState } from "@/app/admin/actions";
@@ -68,6 +69,12 @@ export function LoginForm({ next }: { next?: string }) {
             {pending ? "Ingresando…" : "Ingresar"}
           </Button>
         </form>
+        <Link
+          href="/"
+          className="mt-5 flex items-center justify-center gap-1.5 text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+        >
+          <ArrowLeft className="size-4" aria-hidden /> Volver al catálogo
+        </Link>
       </CardContent>
     </Card>
   );

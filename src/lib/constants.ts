@@ -4,6 +4,11 @@ export const SITE = {
   description:
     "Catálogo digital de libros y fanzines de la biblioteca del Centro Cultural Villa Alemana. Consulta la colección y su disponibilidad para lectura presencial.",
   location: "Villa Alemana, Chile",
+  // Datos de contacto del centro cultural. Se muestran en el pie de página y
+  // en las fichas solo si están definidos (completar con los datos reales).
+  instagramUrl: null as string | null, // ej. "https://www.instagram.com/<cuenta>/"
+  address: null as string | null, // ej. "Calle 123, Villa Alemana"
+  hours: null as string | null, // ej. "Martes a sábado, 10:00 a 18:00"
 } as const;
 
 export const ITEM_TYPES = [
@@ -16,3 +21,12 @@ export type ItemType = (typeof ITEM_TYPES)[number]["value"];
 export function itemTypeLabel(type: ItemType): string {
   return ITEM_TYPES.find((t) => t.value === type)?.label ?? type;
 }
+
+export const ITEM_SORTS = ["titulo", "recientes", "codigo"] as const;
+export type ItemSort = (typeof ITEM_SORTS)[number];
+
+export const SORT_LABELS: Record<ItemSort, string> = {
+  titulo: "Título (A–Z)",
+  recientes: "Recién llegados",
+  codigo: "Código de ubicación",
+};

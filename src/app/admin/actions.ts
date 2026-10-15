@@ -21,7 +21,10 @@ import {
   createItem,
   deleteCategory,
   deleteItem,
+  findItemsByIsbn,
   getItemById,
+  moveCategory,
+  renameCategory,
   setItemAvailability,
   updateItem,
   type ItemInput,
@@ -240,6 +243,61 @@ export async function createCategoryAction(name: string): Promise<ActionResult> 
   } catch {
     return { ok: false, error: "Ya existe una categoría con ese nombre" };
   }
+}
+
+export async function renameCategoryAction(
+  id: number,
+  name: string,
+): Promise<ActionResult> {
+  try {
+    await requireSession();
+  } catch {
+    return { ok: false, error: "Tu sesión expiró. Vuelve a iniciar sesión." };
+  }
+
+  const parsed = categorySchema.safeParse({ name });
+  if (!parsed.success) {
+    return { ok: false, error: parsed.error.issues[0]?.message ?? "Nombre inválido" };
+  }
+
+  try {
+    const updated = await renameCategory(id, parsed.data.name);
+    if (!updated) return { ok: false, error: "La categoría ya no existe." };
+    revalidateCatalog();
+    return { ok: true };
+  } catch {
+    return { ok: false, error: "Ya existe una categoría con ese nombre" };
+  }
+}
+
+export async function moveCategoryAction(
+  id: number,
+  direction: "up" | "down",
+): Promise<ActionResult> {
+  try {
+    await requireSession();
+  } catch {
+    return { ok: false, error: "Tu sesión expiró. Vuelve a iniciar sesión." };
+  }
+
+  await moveCategory(id, direction);
+  revalidateCatalog();
+  return { ok: true };
+}
+
+export async function findDuplicatesAction(
+  isbn: string,
+  excludeId?: number,
+): Promise<ActionResult<{ id: number; locationCode: string; title: string }[]>> {
+  try {
+    await requireSession();
+  } catch {
+    return { ok: false, error: "Tu sesión expiró. Vuelve a iniciar sesión." };
+  }
+
+  const normalized = normalizeIsbn(isbn);
+  if (!normalized) return { ok: true, data: [] };
+  return { ok: true, data: await findItemsByIsbn(normalized, excludeId) };
 }
 
 export async function deleteCategoryAction(id: number): Promise<ActionResult> {

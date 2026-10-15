@@ -1,6 +1,6 @@
 "use client";
 
-import { Search, X } from "lucide-react";
+import { CheckCircle2, Search, X } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState, useTransition } from "react";
 
@@ -13,6 +13,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { ITEM_SORTS, SORT_LABELS } from "@/lib/constants";
 import type { Category } from "@/lib/schema";
 import { cn } from "@/lib/utils";
 
@@ -30,12 +31,16 @@ export function CatalogFilters({ categories }: { categories: Category[] }) {
 
   const currentType = searchParams.get("type") ?? "todos";
   const currentCategory = searchParams.get("category") ?? "todas";
+  const currentSort = searchParams.get("orden") ?? "titulo";
+  const onlyAvailable = searchParams.get("disponible") === "si";
   const [query, setQuery] = useState(searchParams.get("q") ?? "");
 
   function apply(updates: Record<string, string | null>) {
     const params = new URLSearchParams(searchParams.toString());
+    // cualquier cambio de filtro vuelve a la primera página
+    params.delete("pagina");
     for (const [key, value] of Object.entries(updates)) {
-      if (!value || value === "todos" || value === "todas") {
+      if (!value || value === "todos" || value === "todas" || value === "titulo") {
         params.delete(key);
       } else {
         params.set(key, value);
@@ -50,7 +55,9 @@ export function CatalogFilters({ categories }: { categories: Category[] }) {
   const hasFilters =
     Boolean(searchParams.get("q")) ||
     Boolean(searchParams.get("type")) ||
-    Boolean(searchParams.get("category"));
+    Boolean(searchParams.get("category")) ||
+    Boolean(searchParams.get("disponible")) ||
+    Boolean(searchParams.get("orden"));
 
   return (
     <div className="space-y-3">
@@ -121,6 +128,33 @@ export function CatalogFilters({ categories }: { categories: Category[] }) {
             {categories.map((category) => (
               <SelectItem key={category.id} value={String(category.id)}>
                 {category.name}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+
+        <button
+          type="button"
+          onClick={() => apply({ disponible: onlyAvailable ? null : "si" })}
+          aria-pressed={onlyAvailable}
+          className={cn(
+            "inline-flex h-9 items-center gap-1.5 rounded-lg border px-3 text-sm transition-colors",
+            onlyAvailable
+              ? "border-emerald-600/40 bg-emerald-50 text-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-100"
+              : "text-muted-foreground hover:bg-muted hover:text-foreground",
+          )}
+        >
+          <CheckCircle2 className="size-4" aria-hidden /> Solo disponibles
+        </button>
+
+        <Select value={currentSort} onValueChange={(value) => apply({ orden: value })}>
+          <SelectTrigger className="h-9 w-full min-w-44 sm:w-auto" aria-label="Ordenar">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {ITEM_SORTS.map((sort) => (
+              <SelectItem key={sort} value={sort}>
+                {SORT_LABELS[sort]}
               </SelectItem>
             ))}
           </SelectContent>

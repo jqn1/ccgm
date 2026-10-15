@@ -51,6 +51,8 @@ export const itemFormSchema = z.object({
     .string()
     .trim()
     .max(30, { message: "Código muy largo" })
+    // la ficha pública busca el código en mayúsculas (getItemByCode)
+    .transform((value) => value.toUpperCase())
     .optional(),
 });
 

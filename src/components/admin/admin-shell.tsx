@@ -94,7 +94,7 @@ export function AdminShell({
   return (
     <div className="min-h-svh md:grid md:grid-cols-[230px_1fr]">
       <aside className="hidden border-r bg-muted/30 p-4 md:flex md:flex-col">
-        <div className="mb-6 flex items-center gap-2.5 px-2">
+        <Link href="/admin" className="mb-6 flex items-center gap-2.5 px-2">
           <span className="flex size-9 items-center justify-center rounded-lg bg-primary text-primary-foreground">
             <Library className="size-5" aria-hidden />
           </span>
@@ -102,7 +102,7 @@ export function AdminShell({
             <p className="truncate text-sm font-semibold">Biblioteca CCVA</p>
             <p className="text-xs text-muted-foreground">Panel de gestión</p>
           </div>
-        </div>
+        </Link>
         <NavLinks />
         <div className="mt-auto">
           <UserFooter user={user} />
@@ -128,7 +128,9 @@ export function AdminShell({
                 </div>
               </SheetContent>
             </Sheet>
-            <span className="text-sm font-semibold">Panel de gestión</span>
+            <Link href="/admin" className="text-sm font-semibold">
+              Panel de gestión
+            </Link>
           </div>
           <form action={logoutAction}>
             <Button variant="ghost" size="icon" aria-label="Cerrar sesión">

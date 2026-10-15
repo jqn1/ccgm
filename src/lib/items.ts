@@ -1,18 +1,44 @@
 import "server-only";
 
-import { and, asc, count, desc, eq, gte, ilike, or, type SQL } from "drizzle-orm";
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  gte,
+  ilike,
+  ne,
+  or,
+  sql,
+  type SQL,
+} from "drizzle-orm";
 
 import { db } from "./db";
-import type { ItemType } from "./constants";
+import type { ItemSort, ItemType } from "./constants";
 import type { Item } from "./schema";
 import { categories, items, visits } from "./schema";
 
 export type ItemWithCategory = Item & { categoryName: string };
 
+export type { ItemSort };
+
 export type ItemFilters = {
   q?: string;
   type?: ItemType;
   categoryId?: number;
+  available?: boolean;
+  sort?: ItemSort;
+};
+
+export type ItemPage = {
+  items: ItemWithCategory[];
+  /** total de resultados con los filtros aplicados */
+  total: number;
+  /** cuántos de esos resultados están disponibles */
+  availableTotal: number;
+  page: number;
+  pageCount: number;
 };
 
 export type ItemInput = {
@@ -32,7 +58,25 @@ function escapeLike(value: string): string {
   return value.replace(/[\\%_]/g, (m) => `\\${m}`);
 }
 
-export async function listItems(filters: ItemFilters = {}): Promise<ItemWithCategory[]> {
+const itemWithCategoryColumns = {
+  id: items.id,
+  locationCode: items.locationCode,
+  title: items.title,
+  authors: items.authors,
+  type: items.type,
+  categoryId: items.categoryId,
+  year: items.year,
+  isbn: items.isbn,
+  coverPath: items.coverPath,
+  description: items.description,
+  available: items.available,
+  createdAt: items.createdAt,
+  updatedAt: items.updatedAt,
+  categoryName: categories.name,
+};
+
+/** Filtros sin el de disponibilidad (para contar disponibles aparte). */
+function baseConditions(filters: ItemFilters): SQL[] {
   const conditions: SQL[] = [];
 
   if (filters.q) {
@@ -42,6 +86,7 @@ export async function listItems(filters: ItemFilters = {}): Promise<ItemWithCate
       ilike(items.authors, pattern),
       ilike(categories.name, pattern),
       ilike(items.isbn, pattern),
+      ilike(items.locationCode, pattern),
     );
     if (search) conditions.push(search);
   }
@@ -51,49 +96,101 @@ export async function listItems(filters: ItemFilters = {}): Promise<ItemWithCate
   if (filters.categoryId) {
     conditions.push(eq(items.categoryId, filters.categoryId));
   }
+  return conditions;
+}
 
-  const query = db
-    .select({
-      id: items.id,
-      locationCode: items.locationCode,
-      title: items.title,
-      authors: items.authors,
-      type: items.type,
-      categoryId: items.categoryId,
-      year: items.year,
-      isbn: items.isbn,
-      coverPath: items.coverPath,
-      description: items.description,
-      available: items.available,
-      createdAt: items.createdAt,
-      updatedAt: items.updatedAt,
-      categoryName: categories.name,
-    })
+function allConditions(filters: ItemFilters): SQL | undefined {
+  const conditions = baseConditions(filters);
+  if (filters.available !== undefined) {
+    conditions.push(eq(items.available, filters.available));
+  }
+  return conditions.length > 0 ? and(...conditions) : undefined;
+}
+
+function orderFor(sort: ItemSort | undefined): SQL[] {
+  switch (sort) {
+    case "recientes":
+      return [desc(items.createdAt), desc(items.id)];
+    case "codigo":
+      return [asc(items.locationCode)];
+    default:
+      return [asc(items.title), asc(items.id)];
+  }
+}
+
+/** Todos los ejemplares que cumplen los filtros (exportaciones). */
+export async function listItems(filters: ItemFilters = {}): Promise<ItemWithCategory[]> {
+  return db
+    .select(itemWithCategoryColumns)
     .from(items)
     .innerJoin(categories, eq(items.categoryId, categories.id))
-    .orderBy(asc(items.title));
+    .where(allConditions(filters))
+    .orderBy(...orderFor(filters.sort));
+}
 
-  return conditions.length > 0 ? query.where(and(...conditions)) : query;
+/** Una página de resultados más los totales, para catálogo y panel. */
+export async function listItemsPage(
+  filters: ItemFilters,
+  page: number,
+  pageSize: number,
+): Promise<ItemPage> {
+  const base = baseConditions(filters);
+  const where = allConditions(filters);
+
+  const [[totals], [filtered]] = await Promise.all([
+    db
+      .select({
+        availableTotal: sql<number>`count(*) filter (where ${items.available})`.mapWith(Number),
+      })
+      .from(items)
+      .innerJoin(categories, eq(items.categoryId, categories.id))
+      .where(base.length > 0 ? and(...base) : undefined),
+    db
+      .select({ total: count() })
+      .from(items)
+      .innerJoin(categories, eq(items.categoryId, categories.id))
+      .where(where),
+  ]);
+
+  const total = Number(filtered.total);
+  const pageCount = Math.max(1, Math.ceil(total / pageSize));
+  const current = Math.min(Math.max(1, page), pageCount);
+
+  const rows = await db
+    .select(itemWithCategoryColumns)
+    .from(items)
+    .innerJoin(categories, eq(items.categoryId, categories.id))
+    .where(where)
+    .orderBy(...orderFor(filters.sort))
+    .limit(pageSize)
+    .offset((current - 1) * pageSize);
+
+  return {
+    items: rows,
+    total,
+    availableTotal:
+      filters.available === false ? 0 : Math.min(totals.availableTotal, total),
+    page: current,
+    pageCount,
+  };
+}
+
+export async function findItemsByIsbn(
+  isbn: string,
+  excludeId?: number,
+): Promise<Pick<Item, "id" | "locationCode" | "title">[]> {
+  const conditions = [eq(items.isbn, isbn)];
+  if (excludeId) conditions.push(ne(items.id, excludeId));
+  return db
+    .select({ id: items.id, locationCode: items.locationCode, title: items.title })
+    .from(items)
+    .where(and(...conditions))
+    .orderBy(asc(items.locationCode));
 }
 
 export async function getItemByCode(code: string): Promise<ItemWithCategory | null> {
   const rows = await db
-    .select({
-      id: items.id,
-      locationCode: items.locationCode,
-      title: items.title,
-      authors: items.authors,
-      type: items.type,
-      categoryId: items.categoryId,
-      year: items.year,
-      isbn: items.isbn,
-      coverPath: items.coverPath,
-      description: items.description,
-      available: items.available,
-      createdAt: items.createdAt,
-      updatedAt: items.updatedAt,
-      categoryName: categories.name,
-    })
+    .select(itemWithCategoryColumns)
     .from(items)
     .innerJoin(categories, eq(items.categoryId, categories.id))
     .where(eq(items.locationCode, code.toUpperCase()))
@@ -187,11 +284,50 @@ export async function listCategories() {
 }
 
 export async function createCategory(name: string) {
+  // al final de la lista
+  const [{ maxOrder }] = await db
+    .select({ maxOrder: sql<number>`coalesce(max(${categories.sortOrder}), 0)`.mapWith(Number) })
+    .from(categories);
   const [created] = await db
     .insert(categories)
-    .values({ name, sortOrder: 100 })
+    .values({ name, sortOrder: maxOrder + 10 })
     .returning();
   return created;
+}
+
+export async function renameCategory(id: number, name: string) {
+  const [updated] = await db
+    .update(categories)
+    .set({ name })
+    .where(eq(categories.id, id))
+    .returning();
+  return updated ?? null;
+}
+
+/**
+ * Sube o baja una categoría un puesto. Renumera toda la lista (son pocas)
+ * porque varias pueden compartir el mismo sortOrder.
+ */
+export async function moveCategory(id: number, direction: "up" | "down"): Promise<boolean> {
+  return db.transaction(async (tx) => {
+    const list = await tx
+      .select({ id: categories.id })
+      .from(categories)
+      .orderBy(asc(categories.sortOrder), asc(categories.name));
+
+    const index = list.findIndex((category) => category.id === id);
+    const target = direction === "up" ? index - 1 : index + 1;
+    if (index === -1 || target < 0 || target >= list.length) return false;
+
+    [list[index], list[target]] = [list[target], list[index]];
+    for (const [position, category] of list.entries()) {
+      await tx
+        .update(categories)
+        .set({ sortOrder: (position + 1) * 10 })
+        .where(eq(categories.id, category.id));
+    }
+    return true;
+  });
 }
 
 export async function deleteCategory(id: number): Promise<{ ok: boolean; message?: string }> {
@@ -237,22 +373,7 @@ export async function getDashboardStats(): Promise<DashboardStats> {
 
 export async function getRecentItems(limit = 5): Promise<ItemWithCategory[]> {
   return db
-    .select({
-      id: items.id,
-      locationCode: items.locationCode,
-      title: items.title,
-      authors: items.authors,
-      type: items.type,
-      categoryId: items.categoryId,
-      year: items.year,
-      isbn: items.isbn,
-      coverPath: items.coverPath,
-      description: items.description,
-      available: items.available,
-      createdAt: items.createdAt,
-      updatedAt: items.updatedAt,
-      categoryName: categories.name,
-    })
+    .select(itemWithCategoryColumns)
     .from(items)
     .innerJoin(categories, eq(items.categoryId, categories.id))
     .orderBy(desc(items.createdAt))
