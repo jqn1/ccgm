@@ -103,6 +103,8 @@ services:
       ADMIN_PASSWORD_HASH: ${ADMIN_PASSWORD_HASH:?define ADMIN_PASSWORD_HASH}
       SESSION_SECRET: ${SESSION_SECRET:?define SESSION_SECRET}
       UPLOAD_DIR: /app/data/uploads
+      # URL pública para sitemap, robots.txt y metadatos de redes sociales
+      SITE_URL: https://${DOMAIN:-localhost}
       # deja margen bajo el límite del contenedor para buffers de sharp
       NODE_OPTIONS: --max-old-space-size=320
     volumes:

@@ -3,6 +3,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 
 import { Toaster } from "@/components/ui/sonner";
 import { SITE } from "@/lib/constants";
+import { siteUrl } from "@/lib/site-url";
 
 import "./globals.css";
 
@@ -16,13 +17,26 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
-export const metadata: Metadata = {
-  title: {
-    default: `Catálogo · ${SITE.name}`,
-    template: `%s · ${SITE.shortName}`,
-  },
-  description: SITE.description,
-};
+export async function generateMetadata(): Promise<Metadata> {
+  return {
+    // base para las URLs absolutas de canonical y Open Graph
+    metadataBase: new URL(await siteUrl()),
+    title: {
+      default: `Catálogo · ${SITE.name}`,
+      template: `%s · ${SITE.shortName}`,
+    },
+    description: SITE.description,
+    applicationName: SITE.shortName,
+    // vista previa al compartir el enlace (WhatsApp, Instagram, Facebook)
+    openGraph: {
+      type: "website",
+      locale: "es_CL",
+      siteName: SITE.name,
+      title: `Catálogo · ${SITE.name}`,
+      description: SITE.description,
+    },
+  };
+}
 
 export const viewport: Viewport = {
   themeColor: "#9a3412",

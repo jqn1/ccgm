@@ -153,6 +153,32 @@ Notas:
 - Datos de ejemplo (opcional, también compila): `... run --rm seed`.
 - La cámara del escáner requiere HTTPS, que Caddy entrega automáticamente.
 
+## Probar con una URL pública (túnel de Cloudflare)
+
+Para pruebas de uso o desde celulares sin desplegar: el stack de producción
+corre en este PC y un túnel gratuito de Cloudflare le da una URL con HTTPS
+(`https://…trycloudflare.com`; cambia cada vez que se abre el túnel).
+No sirve para pruebas de carga ni escáneres de seguridad: medirían este PC.
+
+```bash
+# 1. .env.tunnel con contraseña propia del panel (no usar la de desarrollo)
+#    (mismas variables que .env.production; ADMIN_PASSWORD_HASH nuevo)
+
+# 2. Stack de producción con Caddy solo en 127.0.0.1:8080
+docker compose -p ccvatunnel -f docker-compose.prod.yml -f docker-compose.tunnel.yml --env-file .env.tunnel build app
+docker compose -p ccvatunnel -f docker-compose.prod.yml -f docker-compose.tunnel.yml --env-file .env.tunnel run --rm migrate
+docker compose -p ccvatunnel -f docker-compose.prod.yml -f docker-compose.tunnel.yml --env-file .env.tunnel up -d
+
+# 3. Túnel (imprime la URL pública)
+cloudflared tunnel --url http://localhost:8080
+
+# Apagar: Ctrl+C en el túnel y luego
+docker compose -p ccvatunnel -f docker-compose.prod.yml -f docker-compose.tunnel.yml --env-file .env.tunnel down
+```
+
+`Caddyfile.tunnel` confía en el `X-Forwarded-For` de cloudflared para que la
+app vea la IP real de cada visitante (los límites de login y visitas son por IP).
+
 ## Privacidad y datos
 
 - El catálogo público no pide cuentas ni datos personales.

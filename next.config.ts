@@ -52,7 +52,11 @@ const nextConfig: NextConfig = {
     proxyClientMaxBodySize: "13mb",
   },
   async headers() {
-    return [{ source: "/:path*", headers: securityHeaders }];
+    return [
+      { source: "/:path*", headers: securityHeaders },
+      // el panel nunca debe aparecer en buscadores (además del robots.txt)
+      { source: "/admin/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] },
+    ];
   },
 };
 

@@ -340,6 +340,18 @@ async function fuzzyPage(
   };
 }
 
+/** Código y fecha de cada ejemplar, para el sitemap. */
+export async function listSitemapEntries(): Promise<
+  Pick<Item, "locationCode" | "updatedAt">[]
+> {
+  return cachedQuery("sitemap", () =>
+    db
+      .select({ locationCode: items.locationCode, updatedAt: items.updatedAt })
+      .from(items)
+      .orderBy(asc(items.locationCode)),
+  );
+}
+
 export async function findItemsByIsbn(
   isbn: string,
   excludeId?: number,

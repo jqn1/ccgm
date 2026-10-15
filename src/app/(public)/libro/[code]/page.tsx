@@ -17,10 +17,24 @@ type Props = {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { code } = await params;
   const item = await getItemByCode(code);
-  if (!item) return { title: "Ejemplar no encontrado" };
+  if (!item) return { title: "Ejemplar no encontrado", robots: { index: false } };
+  const description = `${item.title} — ${item.authors}. ${item.categoryName}. ${
+    item.available ? "Disponible" : "No disponible"
+  } para lectura presencial.`;
+  const path = `/libro/${item.locationCode}`;
   return {
     title: item.title,
-    description: `${item.title} — ${item.authors}. ${item.categoryName}.`,
+    description,
+    alternates: { canonical: path },
+    openGraph: {
+      type: "book",
+      url: path,
+      title: item.title,
+      description,
+      images: item.coverPath
+        ? [{ url: `/uploads/${item.coverPath}`, alt: `Portada de ${item.title}` }]
+        : undefined,
+    },
   };
 }
 
