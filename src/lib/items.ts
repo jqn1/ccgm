@@ -16,6 +16,7 @@ import {
 } from "drizzle-orm";
 
 import { db } from "./db";
+import { isUniqueViolation } from "./db-errors";
 import type { ItemSort, ItemType } from "./constants";
 import type { Item } from "./schema";
 import { categories, items, visits } from "./schema";
@@ -227,15 +228,6 @@ export async function nextLocationCode(type: ItemType): Promise<string> {
     }
   }
   return `CCVA-${prefix}-${String(max + 1).padStart(3, "0")}`;
-}
-
-function isUniqueViolation(error: unknown): boolean {
-  return (
-    typeof error === "object" &&
-    error !== null &&
-    "code" in error &&
-    (error as { code?: string }).code === "23505"
-  );
 }
 
 export async function createItem(input: ItemInput): Promise<Item> {

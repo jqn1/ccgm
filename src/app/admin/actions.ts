@@ -17,6 +17,7 @@ import {
   isAllowedCoverUrl,
   saveUploadedCover,
 } from "@/lib/covers";
+import { isUniqueViolation } from "@/lib/db-errors";
 import { normalizeIsbn } from "@/lib/isbn";
 import { clientIp, RateLimiter } from "@/lib/rate-limit";
 import {
@@ -274,6 +275,13 @@ export async function coverFromUrlAction(
   return { ok: true, data: { path } };
 }
 
+/** Solo un nombre repetido es culpa del usuario; lo demás (conexión, timeout) es genérico. */
+function categoryErrorMessage(error: unknown): string {
+  return isUniqueViolation(error)
+    ? "Ya existe una categoría con ese nombre"
+    : "No se pudo guardar la categoría. Intenta nuevamente.";
+}
+
 export async function createCategoryAction(name: string): Promise<ActionResult> {
   try {
     await requireSession();
@@ -290,8 +298,8 @@ export async function createCategoryAction(name: string): Promise<ActionResult> 
     await createCategory(parsed.data.name);
     revalidateCatalog();
     return { ok: true };
-  } catch {
-    return { ok: false, error: "Ya existe una categoría con ese nombre" };
+  } catch (error) {
+    return { ok: false, error: categoryErrorMessage(error) };
   }
 }
 
@@ -315,8 +323,8 @@ export async function renameCategoryAction(
     if (!updated) return { ok: false, error: "La categoría ya no existe." };
     revalidateCatalog();
     return { ok: true };
-  } catch {
-    return { ok: false, error: "Ya existe una categoría con ese nombre" };
+  } catch (error) {
+    return { ok: false, error: categoryErrorMessage(error) };
   }
 }
 
@@ -330,7 +338,11 @@ export async function moveCategoryAction(
     return { ok: false, error: "Tu sesión expiró. Vuelve a iniciar sesión." };
   }
 
-  await moveCategory(id, direction);
+  try {
+    await moveCategory(id, direction);
+  } catch {
+    return { ok: false, error: "No se pudo cambiar el orden. Intenta nuevamente." };
+  }
   revalidateCatalog();
   return { ok: true };
 }

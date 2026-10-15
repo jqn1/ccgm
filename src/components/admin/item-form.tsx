@@ -108,17 +108,24 @@ export function ItemForm({
     !saved && JSON.stringify(values) !== JSON.stringify(baseline);
   useUnsavedChanges(dirty);
 
+  // Cada consulta de duplicados toma un número; solo la última puede pintar
+  // el aviso (evita que una respuesta lenta reviva un aviso viejo).
+  const duplicatesRequest = useRef(0);
+
   async function checkDuplicates(isbn: string) {
+    const request = ++duplicatesRequest.current;
     if (!isbn) {
       setDuplicates([]);
       return;
     }
+    let found: Duplicate[] = [];
     try {
       const res = await findDuplicatesAction(isbn, initial?.id);
-      setDuplicates(res.ok ? (res.data ?? []) : []);
+      found = res.ok ? (res.data ?? []) : [];
     } catch {
-      setDuplicates([]);
+      found = [];
     }
+    if (request === duplicatesRequest.current) setDuplicates(found);
   }
 
   function setField<K extends keyof ItemFormInitial>(
@@ -232,6 +239,7 @@ export function ItemForm({
           const next = { ...EMPTY, type: values.type, categoryId: values.categoryId };
           setBaseline(next);
           setValues(next);
+          duplicatesRequest.current++; // descarta consultas en curso del ejemplar anterior
           setDuplicates([]);
           toast.success(`"${values.title}" agregado. Escanea el siguiente.`);
           window.scrollTo({ top: 0, behavior: "smooth" });

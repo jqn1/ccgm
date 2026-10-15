@@ -23,6 +23,12 @@ const TYPE_OPTIONS = [
   { value: "fanzine", label: "Fanzines" },
 ] as const;
 
+const DEFAULTS: Record<string, string> = {
+  type: "todos",
+  category: "todas",
+  orden: "titulo",
+};
+
 export function CatalogFilters({ categories }: { categories: Category[] }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -40,7 +46,9 @@ export function CatalogFilters({ categories }: { categories: Category[] }) {
     // cualquier cambio de filtro vuelve a la primera página
     params.delete("pagina");
     for (const [key, value] of Object.entries(updates)) {
-      if (!value || value === "todos" || value === "todas" || value === "titulo") {
+      // el valor por defecto de cada filtro se omite de la URL; en `q` no hay
+      // valores especiales (buscar "todos" o "titulo" es una búsqueda válida)
+      if (!value || value === DEFAULTS[key]) {
         params.delete(key);
       } else {
         params.set(key, value);
