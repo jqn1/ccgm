@@ -42,6 +42,41 @@ export function createSessionToken(
   return `${payload}.${sign(payload)}`;
 }
 
+/**
+ * Token de "dispositivo conocido" (ver rememberDevice en auth.ts). Se firma con
+ * un prefijo distinto para que no sirva como token de sesión ni al revés.
+ */
+export const DEVICE_COOKIE = "ccva_device";
+export const DEVICE_TTL_SECONDS = 60 * 60 * 24 * 180; // 6 meses
+
+export function createDeviceToken(user: string, ttlSeconds = DEVICE_TTL_SECONDS): string {
+  const payload = Buffer.from(
+    JSON.stringify({ u: user.trim().toLowerCase(), exp: Date.now() + ttlSeconds * 1000 }),
+  ).toString("base64url");
+  return `${payload}.${sign(`device.${payload}`)}`;
+}
+
+export function verifyDeviceToken(token: string | undefined | null, user: string): boolean {
+  if (!token) return false;
+  const [payload, signature] = token.split(".");
+  if (!payload || !signature) return false;
+
+  const a = Buffer.from(signature, "utf8");
+  const b = Buffer.from(sign(`device.${payload}`), "utf8");
+  if (a.length !== b.length || !timingSafeEqual(a, b)) return false;
+
+  try {
+    const data = JSON.parse(Buffer.from(payload, "base64url").toString());
+    return (
+      data?.u === user.trim().toLowerCase() &&
+      typeof data?.exp === "number" &&
+      Date.now() <= data.exp
+    );
+  } catch {
+    return false;
+  }
+}
+
 export function verifySessionToken(
   token: string | undefined | null,
 ): { user: string; sessionId: string } | null {

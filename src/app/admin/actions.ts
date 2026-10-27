@@ -9,6 +9,8 @@ import {
   createSession,
   destroyAllSessions,
   destroySession,
+  isKnownDevice,
+  rememberDevice,
   requireSession,
 } from "@/lib/auth";
 import {
@@ -68,7 +70,9 @@ function revalidateCatalog() {
 const MAX_UPLOAD_BYTES = 12 * 1024 * 1024;
 
 // Fuerza bruta: 5 intentos fallidos por IP cada 15 min, y un tope global por
-// usuario (30 por hora) para frenar ataques repartidos entre muchas IPs.
+// usuario (30 por hora) para frenar ataques repartidos entre muchas IPs. El
+// tope por usuario no aplica a navegadores donde ya se inició sesión antes
+// (cookie de dispositivo conocido), para que nadie pueda dejar afuera al admin.
 const loginFailuresByIp = new RateLimiter(5, 15 * 60 * 1000);
 const loginFailuresByUser = new RateLimiter(30, 60 * 60 * 1000);
 
@@ -93,9 +97,10 @@ export async function loginAction(
 
   const ip = await clientIp();
   const userKey = parsed.data.user.trim().toLowerCase();
+  const knownDevice = await isKnownDevice(userKey);
   const blocked = Math.max(
     loginFailuresByIp.blockedFor(ip),
-    loginFailuresByUser.blockedFor(userKey),
+    knownDevice ? 0 : loginFailuresByUser.blockedFor(userKey),
   );
   if (blocked > 0) {
     return { error: waitMessage(blocked) };
@@ -112,6 +117,7 @@ export async function loginAction(
 
   loginFailuresByIp.reset(ip);
   await createSession(parsed.data.user.trim());
+  await rememberDevice(userKey);
 
   const next = formData.get("next");
   redirect(typeof next === "string" && next.startsWith("/admin") ? next : "/admin");

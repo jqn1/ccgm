@@ -1,52 +1,28 @@
 import "server-only";
 
-import { scrypt, timingSafeEqual, type ScryptOptions } from "node:crypto";
 import { and, eq, gt, lte } from "drizzle-orm";
 import { cookies } from "next/headers";
 import { cache } from "react";
 
 import { db } from "./db";
+import { verifyPasswordHash } from "./password";
 import { sessions } from "./schema";
 import {
+  createDeviceToken,
   createSessionToken,
+  DEVICE_COOKIE,
+  DEVICE_TTL_SECONDS,
   newSessionId,
   SESSION_COOKIE,
   SESSION_TTL_SECONDS,
+  verifyDeviceToken,
   verifySessionToken,
 } from "./session";
 
-function scryptAsync(
-  password: string,
-  salt: Buffer,
-  keylen: number,
-  options: ScryptOptions,
-): Promise<Buffer> {
-  return new Promise((resolve, reject) => {
-    scrypt(password, salt, keylen, options, (error, key) =>
-      error ? reject(error) : resolve(key),
-    );
-  });
-}
-
-/**
- * Versión asíncrona: scrypt corre en el threadpool de libuv y no congela el
- * servidor (~70 ms por intento) mientras se verifica una contraseña.
- */
 export async function verifyPassword(password: string): Promise<boolean> {
   const stored = process.env.ADMIN_PASSWORD_HASH;
   if (!stored) throw new Error("Falta la variable de entorno ADMIN_PASSWORD_HASH");
-
-  const [scheme, nRaw, rRaw, pRaw, saltHex, hashHex] = stored.split(":");
-  if (scheme !== "scrypt" || !saltHex || !hashHex) return false;
-
-  const N = Number(nRaw);
-  const r = Number(rRaw);
-  const p = Number(pRaw);
-  const salt = Buffer.from(saltHex, "hex");
-  const expected = Buffer.from(hashHex, "hex");
-
-  const actual = await scryptAsync(password, salt, expected.length, { N, r, p });
-  return timingSafeEqual(actual, expected);
+  return verifyPasswordHash(password, stored);
 }
 
 export async function checkCredentials(user: string, password: string): Promise<boolean> {
@@ -103,6 +79,27 @@ export async function createSession(user: string): Promise<void> {
     path: "/",
     maxAge: SESSION_TTL_SECONDS,
   });
+}
+
+/**
+ * Cookie de "dispositivo conocido": se entrega tras un login correcto y
+ * exime a ese navegador del tope de intentos por usuario. Así un atacante que
+ * agota ese tope con contraseñas falsas no deja afuera al administrador.
+ */
+export async function rememberDevice(user: string): Promise<void> {
+  const cookieStore = await cookies();
+  cookieStore.set(DEVICE_COOKIE, createDeviceToken(user), {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    path: "/admin",
+    maxAge: DEVICE_TTL_SECONDS,
+  });
+}
+
+export async function isKnownDevice(user: string): Promise<boolean> {
+  const cookieStore = await cookies();
+  return verifyDeviceToken(cookieStore.get(DEVICE_COOKIE)?.value, user);
 }
 
 /** Cierra la sesión actual: la borra de la base y quita la cookie. */

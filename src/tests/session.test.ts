@@ -43,3 +43,30 @@ describe("verifySessionToken", () => {
     expect(verifySessionToken(`${payload}.${signature}`)).toBeNull();
   });
 });
+
+describe("verifyDeviceToken", () => {
+  it("acepta el token del mismo usuario, sin importar mayúsculas ni espacios", async () => {
+    const { createDeviceToken, verifyDeviceToken } = await import("@/lib/session");
+    const token = createDeviceToken("Admin");
+    expect(verifyDeviceToken(token, "admin")).toBe(true);
+    expect(verifyDeviceToken(token, " ADMIN ")).toBe(true);
+  });
+
+  it("rechaza otro usuario, firma falsa, token vencido o ausente", async () => {
+    const { createDeviceToken, verifyDeviceToken } = await import("@/lib/session");
+    const token = createDeviceToken("admin");
+    const [payload] = token.split(".");
+    expect(verifyDeviceToken(token, "otro")).toBe(false);
+    expect(verifyDeviceToken(`${payload}.firmafalsa`, "admin")).toBe(false);
+    expect(verifyDeviceToken(createDeviceToken("admin", -10), "admin")).toBe(false);
+    expect(verifyDeviceToken(undefined, "admin")).toBe(false);
+  });
+
+  it("no se puede intercambiar con un token de sesión", async () => {
+    const { createDeviceToken, createSessionToken, verifyDeviceToken } = await import(
+      "@/lib/session"
+    );
+    expect(verifyDeviceToken(createSessionToken("admin"), "admin")).toBe(false);
+    expect(verifySessionToken(createDeviceToken("admin"))).toBeNull();
+  });
+});
