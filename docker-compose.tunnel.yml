@@ -15,6 +15,6 @@ services:
       - "127.0.0.1:8080:80"
     volumes: !override
       - ./Caddyfile.tunnel:/etc/caddy/Caddyfile:ro
-      - ccva-uploads:/srv/uploads:ro
-      - ccva-caddy-data:/data
-      - ccva-caddy-config:/config
+      - ccan-uploads:/srv/uploads:ro
+      - ccan-caddy-data:/data
+      - ccan-caddy-config:/config

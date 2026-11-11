@@ -15,7 +15,7 @@ if (existsSync(".env.local")) {
 const reset = process.argv.includes("--reset");
 const skipRealCovers = process.argv.includes("--no-covers");
 const connectionString =
-  process.env.DATABASE_URL ?? "postgres://ccva:ccva@localhost:5432/ccva";
+  process.env.DATABASE_URL ?? "postgres://ccan:ccan@localhost:5432/ccan";
 const uploadsDir = path.resolve(process.cwd(), process.env.UPLOAD_DIR ?? "./data/uploads");
 
 const CATEGORY_NAMES = [

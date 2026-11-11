@@ -18,7 +18,7 @@ x-logging: &logging
     max-file: "3"
 
 x-app-env: &app-env
-  DATABASE_URL: postgres://${POSTGRES_USER:-ccva}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-ccva}
+  DATABASE_URL: postgres://${POSTGRES_USER:-ccan}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-ccan}
 
 services:
   db:
@@ -26,9 +26,9 @@ services:
     restart: unless-stopped
     logging: *logging
     environment:
-      POSTGRES_USER: ${POSTGRES_USER:-ccva}
+      POSTGRES_USER: ${POSTGRES_USER:-ccan}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?define POSTGRES_PASSWORD}
-      POSTGRES_DB: ${POSTGRES_DB:-ccva}
+      POSTGRES_DB: ${POSTGRES_DB:-ccan}
     # Ajustes para ~300 MB de RAM y disco SSD (los valores por defecto
     # suponen una máquina más grande y discos mecánicos).
     command:
@@ -46,9 +46,9 @@ services:
       - -c
       - random_page_cost=1.1
     volumes:
-      - ccva-db-data:/var/lib/postgresql/data
+      - ccan-db-data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-ccva} -d ${POSTGRES_DB:-ccva}"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-ccan} -d ${POSTGRES_DB:-ccan}"]
       interval: 10s
       timeout: 5s
       retries: 10
@@ -84,7 +84,7 @@ services:
       <<: *app-env
       UPLOAD_DIR: /app/data/uploads
     volumes:
-      - ccva-uploads:/app/data/uploads
+      - ccan-uploads:/app/data/uploads
     command: pnpm db:seed
     restart: "no"
     profiles: ["tools"]
@@ -108,7 +108,7 @@ services:
       # deja margen bajo el límite del contenedor para buffers de sharp
       NODE_OPTIONS: --max-old-space-size=320
     volumes:
-      - ccva-uploads:/app/data/uploads
+      - ccan-uploads:/app/data/uploads
     deploy:
       resources:
         limits:
@@ -129,16 +129,16 @@ services:
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       # Caddy sirve las portadas directo del volumen (sin pasar por Node)
-      - ccva-uploads:/srv/uploads:ro
-      - ccva-caddy-data:/data
-      - ccva-caddy-config:/config
+      - ccan-uploads:/srv/uploads:ro
+      - ccan-caddy-data:/data
+      - ccan-caddy-config:/config
     deploy:
       resources:
         limits:
           memory: 96M
 
 volumes:
-  ccva-db-data:
-  ccva-uploads:
-  ccva-caddy-data:
-  ccva-caddy-config:
+  ccan-db-data:
+  ccan-uploads:
+  ccan-caddy-data:
+  ccan-caddy-config:

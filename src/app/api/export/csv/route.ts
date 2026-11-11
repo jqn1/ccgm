@@ -50,7 +50,7 @@ export async function GET() {
   return new Response(`\uFEFF${csv}`, {
     headers: {
       "Content-Type": "text/csv; charset=utf-8",
-      "Content-Disposition": `attachment; filename="catalogo-ccva-${today}.csv"`,
+      "Content-Disposition": `attachment; filename="catalogo-ccan-${today}.csv"`,
     },
   });
 }

@@ -20,8 +20,8 @@ type Entry = { value: Promise<unknown>; expires: number };
 const TTL_MS = 5 * 60 * 1000; // red de seguridad si algo cambia por fuera de la app (seed, SQL a mano)
 const MAX_ENTRIES = 1000;
 
-const globalCache = globalThis as unknown as { __ccvaQueryCache?: Map<string, Entry> };
-const store = (globalCache.__ccvaQueryCache ??= new Map<string, Entry>());
+const globalCache = globalThis as unknown as { __ccanQueryCache?: Map<string, Entry> };
+const store = (globalCache.__ccanQueryCache ??= new Map<string, Entry>());
 
 export function cachedQuery<T>(key: string, load: () => Promise<T>): Promise<T> {
   const now = Date.now();

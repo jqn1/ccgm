@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 // Credenciales de desarrollo definidas en .env.local (ver README).
 const ADMIN_USER = "admin";
-const ADMIN_PASSWORD = "ccva2026";
+const ADMIN_PASSWORD = "ccan2026";
 const TEST_TITLE = `Libro de prueba E2E ${Date.now()}`;
 
 test.describe("panel de gestión", () => {

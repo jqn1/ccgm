@@ -6,13 +6,13 @@
 #   ./scripts/backup.sh --prod [directorio-destino]       # servidor (docker-compose.prod.yml)
 #
 # En el servidor, programarlo con cron (todos los días a las 03:00):
-#   0 3 * * * cd /ruta/al/proyecto && ./scripts/backup.sh --prod /var/backups/ccva >> /var/log/ccva-backup.log 2>&1
+#   0 3 * * * cd /ruta/al/proyecto && ./scripts/backup.sh --prod /var/backups/ccan >> /var/log/ccan-backup.log 2>&1
 #
 # Variables opcionales:
 #   KEEP_DAYS=30            días que se conservan los respaldos locales
 #   BACKUP_COPY_CMD="..."   comando para copiar el respaldo fuera del servidor;
 #                           recibe la carpeta del respaldo como $1. Ejemplo con rclone:
-#                           BACKUP_COPY_CMD='rclone copy "$1" oci:ccva-backups/'
+#                           BACKUP_COPY_CMD='rclone copy "$1" oci:ccan-backups/'
 set -euo pipefail
 
 PROD=0
@@ -24,7 +24,7 @@ fi
 DEST="${1:-./backups}"
 KEEP_DAYS="${KEEP_DAYS:-30}"
 STAMP="$(date +%Y%m%d-%H%M%S)"
-TARGET="$DEST/ccva-$STAMP"
+TARGET="$DEST/ccan-$STAMP"
 mkdir -p "$TARGET"
 
 if [[ "$PROD" == 1 ]]; then
@@ -36,14 +36,14 @@ if [[ "$PROD" == 1 ]]; then
     set +a
   fi
   COMPOSE=(docker compose -f docker-compose.prod.yml --env-file .env.production)
-  PG_USER="${POSTGRES_USER:-ccva}"
-  PG_DB="${POSTGRES_DB:-ccva}"
+  PG_USER="${POSTGRES_USER:-ccan}"
+  PG_DB="${POSTGRES_DB:-ccan}"
 
   "${COMPOSE[@]}" exec -T db pg_dump -U "$PG_USER" -d "$PG_DB" > "$TARGET/base.sql"
-  # las portadas viven en el volumen ccva-uploads, montado en el contenedor app
+  # las portadas viven en el volumen ccan-uploads, montado en el contenedor app
   "${COMPOSE[@]}" exec -T app tar -C /app/data -czf - uploads > "$TARGET/portadas.tar.gz"
 else
-  docker exec ccva-db pg_dump -U ccva -d ccva > "$TARGET/base.sql"
+  docker exec ccan-db pg_dump -U ccan -d ccan > "$TARGET/base.sql"
   tar -C ./data -czf "$TARGET/portadas.tar.gz" uploads
 fi
 
@@ -64,4 +64,4 @@ else
 fi
 
 # Rotación: borra respaldos locales más antiguos que KEEP_DAYS.
-find "$DEST" -maxdepth 1 -type d -name 'ccva-*' -mtime +"$KEEP_DAYS" -exec rm -rf {} +
+find "$DEST" -maxdepth 1 -type d -name 'ccan-*' -mtime +"$KEEP_DAYS" -exec rm -rf {} +

@@ -4,7 +4,7 @@ import postgres from "postgres";
 import * as schema from "./schema";
 
 const connectionString =
-  process.env.DATABASE_URL ?? "postgres://ccva:ccva@localhost:5432/ccva";
+  process.env.DATABASE_URL ?? "postgres://ccan:ccan@localhost:5432/ccan";
 
 const globalForDb = globalThis as unknown as {
   pgClient?: ReturnType<typeof postgres>;

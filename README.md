@@ -42,7 +42,7 @@ pnpm dev                     # http://localhost:3000
 Credenciales de desarrollo del panel (`http://localhost:3000/admin`):
 
 - Usuario: `admin`
-- Contraseña: `ccva2026`
+- Contraseña: `ccan2026`
 
 Para cambiar la contraseña:
 
@@ -140,13 +140,13 @@ Notas:
 - Memoria: la base tiene un tope de 384 MB, la app de 448 MB y Caddy de 96 MB
   (`deploy.resources.limits`); PostgreSQL viene ajustado para ese tamaño.
 - Caddy comprime las respuestas y sirve las portadas directo del volumen
-  `ccva-uploads`, sin pasar por Node. La base vive en `ccva-db-data`.
+  `ccan-uploads`, sin pasar por Node. La base vive en `ccan-db-data`.
 - Salud: `GET /api/health` responde 200 si la app y la base están bien. Docker
   lo usa para reiniciar la app, y conviene apuntar un monitor externo gratuito
   (UptimeRobot o similar) a `https://<dominio>/api/health` para recibir avisos.
 - Logs: rotan solos (3 archivos de 10 MB por servicio). Ver con
   `docker compose -f docker-compose.prod.yml logs -f app`.
-- Respaldo: `./scripts/backup.sh --prod /var/backups/ccva` (base + portadas). Programarlo con cron
+- Respaldo: `./scripts/backup.sh --prod /var/backups/ccan` (base + portadas). Programarlo con cron
   y definir `BACKUP_COPY_CMD` para copiarlo fuera del servidor (ver el encabezado del script).
 - Construir la imagen en la propia máquina (necesita ~2 GB entre RAM y swap):
   `docker compose -f docker-compose.prod.yml --env-file .env.production build`.
@@ -165,15 +165,15 @@ No sirve para pruebas de carga ni escáneres de seguridad: medirían este PC.
 #    (mismas variables que .env.production; ADMIN_PASSWORD_HASH nuevo)
 
 # 2. Stack de producción con Caddy solo en 127.0.0.1:8080
-docker compose -p ccvatunnel -f docker-compose.prod.yml -f docker-compose.tunnel.yml --env-file .env.tunnel build app
-docker compose -p ccvatunnel -f docker-compose.prod.yml -f docker-compose.tunnel.yml --env-file .env.tunnel run --rm migrate
-docker compose -p ccvatunnel -f docker-compose.prod.yml -f docker-compose.tunnel.yml --env-file .env.tunnel up -d
+docker compose -p ccantunnel -f docker-compose.prod.yml -f docker-compose.tunnel.yml --env-file .env.tunnel build app
+docker compose -p ccantunnel -f docker-compose.prod.yml -f docker-compose.tunnel.yml --env-file .env.tunnel run --rm migrate
+docker compose -p ccantunnel -f docker-compose.prod.yml -f docker-compose.tunnel.yml --env-file .env.tunnel up -d
 
 # 3. Túnel (imprime la URL pública)
 cloudflared tunnel --url http://localhost:8080
 
 # Apagar: Ctrl+C en el túnel y luego
-docker compose -p ccvatunnel -f docker-compose.prod.yml -f docker-compose.tunnel.yml --env-file .env.tunnel down
+docker compose -p ccantunnel -f docker-compose.prod.yml -f docker-compose.tunnel.yml --env-file .env.tunnel down
 ```
 
 `Caddyfile.tunnel` confía en el `X-Forwarded-For` de cloudflared para que la

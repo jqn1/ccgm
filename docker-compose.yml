@@ -1,21 +1,21 @@
 services:
   db:
     image: postgres:16-alpine
-    container_name: ccva-db
+    container_name: ccan-db
     environment:
-      POSTGRES_USER: ccva
-      POSTGRES_PASSWORD: ccva
-      POSTGRES_DB: ccva
+      POSTGRES_USER: ccan
+      POSTGRES_PASSWORD: ccan
+      POSTGRES_DB: ccan
     ports:
       # solo accesible desde este PC (no desde la red local)
       - "127.0.0.1:5432:5432"
     volumes:
-      - ccva-db-data:/var/lib/postgresql/data
+      - ccan-db-data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ccva -d ccva"]
+      test: ["CMD-SHELL", "pg_isready -U ccan -d ccan"]
       interval: 5s
       timeout: 3s
       retries: 10
 
 volumes:
-  ccva-db-data:
+  ccan-db-data:
