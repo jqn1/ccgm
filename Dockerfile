@@ -16,6 +16,11 @@ COPY scripts/copy-zxing-wasm.mjs ./scripts/copy-zxing-wasm.mjs
 RUN pnpm install --frozen-lockfile
 
 FROM base AS builder
+# El seed (servicio "seed") dibuja portadas con texto vía sharp/librsvg: sin
+# una tipografía instalada el texto sale como cuadros vacíos.
+RUN apt-get update \
+  && apt-get install -y --no-install-recommends fonts-dejavu-core \
+  && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
