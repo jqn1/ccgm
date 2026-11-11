@@ -12,6 +12,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 import { logoutAction, logoutAllAction } from "@/app/admin/actions";
+import { BrandLogo } from "@/components/brand-logo";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
@@ -114,9 +115,7 @@ export function AdminShell({
     <div className="min-h-svh md:grid md:grid-cols-[230px_1fr]">
       <aside className="hidden border-r bg-muted/30 p-4 md:flex md:flex-col">
         <Link href="/admin" className="mb-6 flex items-center gap-2.5 px-2">
-          <span className="flex size-9 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-            <Library className="size-5" aria-hidden />
-          </span>
+          <BrandLogo className="h-9" />
           <div className="min-w-0">
             <p className="truncate text-sm font-semibold">Biblioteca CCAN</p>
             <p className="text-xs text-muted-foreground">Panel de gestión</p>
@@ -139,7 +138,9 @@ export function AdminShell({
               </SheetTrigger>
               <SheetContent side="left" className="w-72 p-4">
                 <SheetHeader className="mb-4 p-0">
-                  <SheetTitle className="text-left">Biblioteca CCAN</SheetTitle>
+                  <SheetTitle className="flex items-center gap-2.5 text-left">
+                    <BrandLogo className="h-8" /> Biblioteca CCAN
+                  </SheetTitle>
                 </SheetHeader>
                 <NavLinks />
                 <div className="mt-6">

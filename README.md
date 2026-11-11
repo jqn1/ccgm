@@ -80,6 +80,7 @@ directamente a PostgreSQL respetando el esquema de `src/lib/schema.ts`.
 | `./scripts/backup.sh [--prod]` | Respaldo de la base (SQL) y de las portadas, con rotación |
 | `pnpm migrate:bundle` | Empaqueta el migrador en `dist/migrate.mjs` (lo usa la imagen Docker) |
 | `sudo ./scripts/setup-swap.sh 2G` | Crea swap en la VM (una sola vez) |
+| `node scripts/brand-assets.mjs` | Regenera logo e íconos desde `public/brand/antu-newen-original.jpg` |
 
 ## Estructura
 

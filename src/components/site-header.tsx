@@ -1,6 +1,7 @@
-import { AtSign, Clock, LayoutDashboard, Library, MapPin } from "lucide-react";
+import { AtSign, Clock, LayoutDashboard, MapPin } from "lucide-react";
 import Link from "next/link";
 
+import { BrandLogo } from "@/components/brand-logo";
 import { getSession } from "@/lib/auth";
 import { SITE } from "@/lib/constants";
 
@@ -11,9 +12,7 @@ export async function SiteHeader() {
     <header className="border-b bg-background">
       <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:py-4">
         <Link href="/" className="flex min-w-0 items-center gap-2.5">
-          <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-            <Library className="size-5" aria-hidden />
-          </span>
+          <BrandLogo className="h-9 sm:h-10" priority />
           <span className="min-w-0">
             <span className="block truncate text-sm font-semibold leading-tight sm:text-base">
               {SITE.shortName}
