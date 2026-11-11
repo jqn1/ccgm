@@ -342,7 +342,7 @@ async function main() {
         categoryId,
         year: item.year,
         coverPath: coverName,
-        description: `${item.title}, de ${item.authors}. Disponible para lectura presencial en la biblioteca del Centro Cultural Villa Alemana.`,
+        description: `${item.title}, de ${item.authors}. Disponible para lectura presencial en la biblioteca del Centro Cultural Antu Newen.`,
         available: index % 6 !== 0,
       });
     }

@@ -41,7 +41,7 @@ export default async function HomePage({ searchParams }: Props) {
           Catálogo de la biblioteca
         </h1>
         <p className="max-w-2xl text-sm text-muted-foreground sm:text-base">
-          Libros y fanzines del Centro Cultural Villa Alemana. La colección es de
+          Libros y fanzines del Centro Cultural Antu Newen. La colección es de
           lectura presencial: revisa la disponibilidad antes de tu visita.
         </p>
       </section>

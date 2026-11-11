@@ -1,6 +1,6 @@
 # Plan de implementación — Catálogo Digital Biblioteca CCVA
 
-Proyecto: catálogo web para la biblioteca del Centro Cultural Villa Alemana.
+Proyecto: catálogo web para la biblioteca del Centro Cultural Antu Newen.
 Ejecución one-shot (sin sprints), app en la raíz del repo, deploy fuera de esta etapa.
 
 ## Objetivo

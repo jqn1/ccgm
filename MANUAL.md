@@ -1,6 +1,6 @@
 # Manual de uso — Panel de gestión
 
-Guía para el equipo gestor de la biblioteca del Centro Cultural Villa Alemana.
+Guía para el equipo gestor de la biblioteca del Centro Cultural Antu Newen.
 Con este panel se agregan, editan y dan de baja los libros y fanzines del
 catálogo, y se controla su disponibilidad para lectura presencial.
 

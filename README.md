@@ -1,8 +1,8 @@
-# Catálogo digital — Biblioteca Centro Cultural Villa Alemana
+# Catálogo digital — Biblioteca Centro Cultural Antu Newen
 
 Aplicación web con **catálogo público** (búsqueda, filtros y fichas con
 disponibilidad) y **panel de gestión** (alta, edición y baja de ejemplares) para
-la biblioteca del Centro Cultural Villa Alemana. Proyecto Capstone UAI 2026.
+la biblioteca del Centro Cultural Antu Newen. Proyecto Capstone UAI 2026.
 
 - Stack: Next.js 16 (App Router) · TypeScript · Tailwind v4 · shadcn/ui ·
   PostgreSQL + Drizzle ORM · Docker · sharp
