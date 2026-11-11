@@ -24,8 +24,9 @@ export default async function CategoriesPage() {
         <AdminBreadcrumbs items={[{ label: "Categorías" }]} />
         <h1 className="text-xl font-semibold tracking-tight">Categorías</h1>
         <p className="text-sm text-muted-foreground">
-          Lista cerrada acordada con el centro cultural. Los ejemplares usan
-          estas categorías en los filtros del catálogo.
+          Categorías del catálogo del centro cultural. Puedes agregar,
+          renombrar, reordenar y eliminar; los cambios se ven de inmediato en
+          los filtros del catálogo y en el formulario de ejemplares.
         </p>
       </div>
 
