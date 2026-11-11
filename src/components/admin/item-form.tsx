@@ -439,7 +439,7 @@ export function ItemForm({
                 id="locationCode"
                 value={
                   values.locationCode ||
-                  "Se asignará automáticamente (CCVA-L/Z-###)"
+                  "Se asignará automáticamente (CCAN-L/Z-###)"
                 }
                 readOnly
                 disabled

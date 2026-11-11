@@ -390,12 +390,12 @@ export async function nextLocationCode(type: ItemType): Promise<string> {
 
   let max = 0;
   for (const row of rows) {
-    const match = row.code.match(new RegExp(`CCVA-${prefix}-(\\d+)`, "i"));
+    const match = row.code.match(new RegExp(`CCAN-${prefix}-(\\d+)`, "i"));
     if (match) {
       max = Math.max(max, Number(match[1]));
     }
   }
-  return `CCVA-${prefix}-${String(max + 1).padStart(3, "0")}`;
+  return `CCAN-${prefix}-${String(max + 1).padStart(3, "0")}`;
 }
 
 export async function createItem(input: ItemInput): Promise<Item> {

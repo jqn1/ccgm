@@ -27,7 +27,7 @@ catálogo, y se controla su disponibilidad para lectura presencial.
 5. Deja la **disponibilidad** en “Disponible” si el ejemplar está en la
    biblioteca.
 6. Toca **Agregar ejemplar**. El sistema asigna el **código de ubicación**
-   automáticamente (CCVA-L-### para libros, CCVA-Z-### para fanzines).
+   automáticamente (CCAN-L-### para libros, CCAN-Z-### para fanzines).
 
 Tiempo esperado por ejemplar: **menos de 3 minutos**.
 

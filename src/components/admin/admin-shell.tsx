@@ -118,7 +118,7 @@ export function AdminShell({
             <Library className="size-5" aria-hidden />
           </span>
           <div className="min-w-0">
-            <p className="truncate text-sm font-semibold">Biblioteca CCVA</p>
+            <p className="truncate text-sm font-semibold">Biblioteca CCAN</p>
             <p className="text-xs text-muted-foreground">Panel de gestión</p>
           </div>
         </Link>
@@ -139,7 +139,7 @@ export function AdminShell({
               </SheetTrigger>
               <SheetContent side="left" className="w-72 p-4">
                 <SheetHeader className="mb-4 p-0">
-                  <SheetTitle className="text-left">Biblioteca CCVA</SheetTitle>
+                  <SheetTitle className="text-left">Biblioteca CCAN</SheetTitle>
                 </SheetHeader>
                 <NavLinks />
                 <div className="mt-6">

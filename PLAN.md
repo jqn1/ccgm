@@ -1,4 +1,4 @@
-# Plan de implementación — Catálogo Digital Biblioteca CCVA
+# Plan de implementación — Catálogo Digital Biblioteca CCAN
 
 Proyecto: catálogo web para la biblioteca del Centro Cultural Antu Newen.
 Ejecución one-shot (sin sprints), app en la raíz del repo, deploy fuera de esta etapa.
@@ -27,7 +27,7 @@ catalogación (Anexo B). Fuera de alcance: préstamos externos, cuentas de comun
 
 ## Modelo de datos
 
-- `items`: id, `location_code` único (CCVA-L-### libro / CCVA-Z-### fanzine), título,
+- `items`: id, `location_code` único (CCAN-L-### libro / CCAN-Z-### fanzine), título,
   autores, tipo (`libro` | `fanzine`), categoría (FK), año, ISBN, portada, descripción,
   disponibilidad, timestamps
 - `categories`: lista cerrada administrable (nombre, orden)

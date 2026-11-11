@@ -58,7 +58,7 @@ test.describe("panel de gestión", () => {
 
     const row = page.locator("tbody tr", { hasText: TEST_TITLE });
     await expect(row).toBeVisible();
-    await expect(row.getByText(/CCVA-L-\d+/)).toBeVisible();
+    await expect(row.getByText(/CCAN-L-\d+/)).toBeVisible();
 
     await row.getByRole("switch").click();
     await expect(page.getByText("Marcado como no disponible")).toBeVisible();

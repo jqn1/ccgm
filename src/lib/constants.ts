@@ -1,6 +1,6 @@
 export const SITE = {
   name: "Biblioteca Centro Cultural Antu Newen",
-  shortName: "Biblioteca CCVA",
+  shortName: "Biblioteca CCAN",
   description:
     "Catálogo digital de libros y fanzines de la biblioteca del Centro Cultural Antu Newen. Consulta la colección y su disponibilidad para lectura presencial.",
   location: "Villa Alemana, Chile",

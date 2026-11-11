@@ -96,7 +96,7 @@ const BOOKS: SeedItem[] = [
 
 const FANZINES: SeedItem[] = [
   { title: "Fanzine Lunar", authors: "Colectivo Lunar", category: "Poesía", year: 2023, type: "fanzine" },
-  { title: "Trazo Suelto #4", authors: "Taller de Grabado CCVA", category: "Arte", year: 2024, type: "fanzine" },
+  { title: "Trazo Suelto #4", authors: "Taller de Grabado CCAN", category: "Arte", year: 2024, type: "fanzine" },
   { title: "Versos de Bolsillo", authors: "Colectivo Versos", category: "Poesía", year: 2022, type: "fanzine" },
   { title: "La Grieta", authors: "Colectivo La Grieta", category: "Ensayo", year: 2023, type: "fanzine" },
   { title: "Zine Sonoro", authors: "Radio Comunitaria", category: "Arte", year: 2024, type: "fanzine" },
@@ -109,7 +109,7 @@ const FANZINES: SeedItem[] = [
   { title: "Ruido Blanco", authors: "Colectivo Ruido", category: "Poesía", year: 2023, type: "fanzine" },
   { title: "Memorias del Puente", authors: "Agrupación Puente", category: "Historia", year: 2022, type: "fanzine" },
   { title: "Zine Feminista", authors: "Colectiva Amapola", category: "Ensayo", year: 2024, type: "fanzine" },
-  { title: "Dibujos de Domingo", authors: "Ilustradorxs CCVA", category: "Cómic", year: 2023, type: "fanzine" },
+  { title: "Dibujos de Domingo", authors: "Ilustradorxs CCAN", category: "Cómic", year: 2023, type: "fanzine" },
   { title: "Cartas al Mar", authors: "Colectivo Costero", category: "Poesía", year: 2021, type: "fanzine" },
   { title: "El Ojo de la Cerradura", authors: "Colectivo Ojo", category: "Cuento", year: 2023, type: "fanzine" },
   { title: "Fanzine de Oficios", authors: "Red de Oficios", category: "Historia", year: 2022, type: "fanzine" },
@@ -185,7 +185,7 @@ function coverSvg(item: SeedItem, index: number): string {
   </defs>
   <rect width="600" height="900" fill="url(#g)"/>
   <rect x="30" y="30" width="540" height="840" fill="none" stroke="rgba(255,255,255,0.35)" stroke-width="2"/>
-  <text x="60" y="90" font-family="Helvetica, Arial, sans-serif" font-size="24" letter-spacing="6" fill="rgba(255,255,255,0.85)">BIBLIOTECA CCVA</text>
+  <text x="60" y="90" font-family="Helvetica, Arial, sans-serif" font-size="24" letter-spacing="6" fill="rgba(255,255,255,0.85)">BIBLIOTECA CCAN</text>
   <text x="60" y="130" font-family="Helvetica, Arial, sans-serif" font-size="20" letter-spacing="4" fill="rgba(255,255,255,0.6)">${badge}</text>
   <text x="60" y="330" font-family="Georgia, 'Times New Roman', serif" font-size="54" font-weight="bold" fill="#ffffff">${titleSpans}</text>
   <text x="60" y="780" font-family="Helvetica, Arial, sans-serif" font-size="28" fill="rgba(255,255,255,0.9)">${escapeXml(item.authors)}</text>
@@ -331,8 +331,8 @@ async function main() {
 
       const locationCode =
         item.type === "libro"
-          ? `CCVA-L-${String(++bookCount).padStart(3, "0")}`
-          : `CCVA-Z-${String(++zineCount).padStart(3, "0")}`;
+          ? `CCAN-L-${String(++bookCount).padStart(3, "0")}`
+          : `CCAN-Z-${String(++zineCount).padStart(3, "0")}`;
 
       await db.insert(items).values({
         locationCode,

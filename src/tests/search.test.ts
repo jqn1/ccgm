@@ -17,7 +17,7 @@ describe("searchTerms", () => {
   it("quita los guiones de un ISBN pero no de un código de ubicación", () => {
     expect(searchTerms("978-956-12-3456-7")).toEqual(["9789561234567"]);
     expect(searchTerms("0-306-40615-X")).toEqual(["030640615X"]);
-    expect(searchTerms("CCVA-L-001")).toEqual(["CCVA-L-001"]);
+    expect(searchTerms("CCAN-L-001")).toEqual(["CCAN-L-001"]);
   });
 
   it("limita la cantidad de términos", () => {
