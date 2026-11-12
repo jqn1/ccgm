@@ -69,10 +69,7 @@ export function SiteFooter() {
             ) : null}
           </ul>
         ) : null}
-        <p>
-          {SITE.name} · Lectura presencial en el centro cultural. Catálogo digital
-          desarrollado como proyecto Capstone UAI 2026.
-        </p>
+        <p>{SITE.name} · Lectura presencial en el centro cultural.</p>
       </div>
     </footer>
   );
