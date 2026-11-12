@@ -199,9 +199,12 @@ Notas:
   (`deploy.resources.limits`); PostgreSQL viene ajustado para ese tamaño.
 - Caddy comprime las respuestas y sirve las portadas directo del volumen
   `ccan-uploads`, sin pasar por Node. La base vive en `ccan-db-data`.
-- Salud: `GET /api/health` responde 200 si la app y la base están bien. Docker
-  lo usa para reiniciar la app, y conviene apuntar un monitor externo gratuito
+- Salud: `GET /api/health` responde 200 si la app está arriba (no consulta la
+  base); `GET /api/health?db=1` revisa además la base. Docker usa el primero
+  para reiniciar la app, y conviene apuntar un monitor externo gratuito
   (UptimeRobot o similar) a `https://<dominio>/api/health` para recibir avisos.
+  En Netlify + Neon, no apuntar el monitor a `?db=1`: llamarlo cada pocos
+  minutos mantendría la base despierta y agotaría el cupo gratuito.
 - Logs: rotan solos (3 archivos de 10 MB por servicio). Ver con
   `docker compose -f docker-compose.prod.yml logs -f app`.
 - Respaldo: `./scripts/backup.sh --prod /var/backups/ccan` (base + portadas). Programarlo con cron
