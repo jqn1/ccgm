@@ -15,6 +15,18 @@ export type IsbnLookupResult = {
 type CacheEntry = { value: IsbnLookupResult | null; expires: number };
 const cache = new Map<string, CacheEntry>();
 const CACHE_TTL_MS = 60 * 60 * 1000;
+// tope de entradas: la VM tiene poca RAM y cada ISBN distinto suma una
+const CACHE_MAX_ENTRIES = 500;
+
+function remember(isbn: string, value: IsbnLookupResult | null) {
+  cache.delete(isbn);
+  if (cache.size >= CACHE_MAX_ENTRIES) {
+    // Map conserva el orden de inserción: la primera es la más antigua
+    const oldest = cache.keys().next().value;
+    if (oldest !== undefined) cache.delete(oldest);
+  }
+  cache.set(isbn, { value, expires: Date.now() + CACHE_TTL_MS });
+}
 
 function stripHtml(html: string): string {
   return html
@@ -289,6 +301,6 @@ export async function lookupIsbn(rawIsbn: string): Promise<IsbnLookupResult | nu
     if (description) result = { ...result, description };
   }
 
-  cache.set(isbn, { value: result, expires: Date.now() + CACHE_TTL_MS });
+  remember(isbn, result);
   return result;
 }

@@ -19,7 +19,7 @@ export async function GET() {
     },
     {
       headers: {
-        "Content-Disposition": `attachment; filename="catalogo-ccva-${today}.json"`,
+        "Content-Disposition": `attachment; filename="catalogo-ccan-${today}.json"`,
       },
     },
   );

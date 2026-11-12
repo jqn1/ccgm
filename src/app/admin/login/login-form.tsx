@@ -1,9 +1,11 @@
 "use client";
 
-import { AlertCircle, Library } from "lucide-react";
+import { AlertCircle, ArrowLeft } from "lucide-react";
+import Link from "next/link";
 import { useActionState } from "react";
 
 import { loginAction, type LoginState } from "@/app/admin/actions";
+import { BrandLogo } from "@/components/brand-logo";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -24,9 +26,7 @@ export function LoginForm({ next }: { next?: string }) {
   return (
     <Card className="w-full max-w-sm">
       <CardHeader className="items-center text-center">
-        <span className="mb-2 flex size-11 items-center justify-center rounded-xl bg-primary text-primary-foreground">
-          <Library className="size-6" aria-hidden />
-        </span>
+        <BrandLogo className="mx-auto mb-2 h-16" priority />
         <CardTitle>Panel de gestión</CardTitle>
         <CardDescription>{SITE.name}</CardDescription>
       </CardHeader>
@@ -68,6 +68,12 @@ export function LoginForm({ next }: { next?: string }) {
             {pending ? "Ingresando…" : "Ingresar"}
           </Button>
         </form>
+        <Link
+          href="/"
+          className="mt-5 flex items-center justify-center gap-1.5 text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+        >
+          <ArrowLeft className="size-4" aria-hidden /> Volver al catálogo
+        </Link>
       </CardContent>
     </Card>
   );

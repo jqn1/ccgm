@@ -1,12 +1,12 @@
 import { existsSync } from "node:fs";
-import { mkdir } from "node:fs/promises";
+import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 import sharp from "sharp";
 
-import { categories, items, visits } from "../src/lib/schema";
+import { categories, covers, items, visits } from "../src/lib/schema";
 
 if (existsSync(".env.local")) {
   process.loadEnvFile(".env.local");
@@ -15,22 +15,38 @@ if (existsSync(".env.local")) {
 const reset = process.argv.includes("--reset");
 const skipRealCovers = process.argv.includes("--no-covers");
 const connectionString =
-  process.env.DATABASE_URL ?? "postgres://ccva:ccva@localhost:5432/ccva";
+  process.env.DATABASE_URL ?? "postgres://ccan:ccan@localhost:5432/ccan";
 const uploadsDir = path.resolve(process.cwd(), process.env.UPLOAD_DIR ?? "./data/uploads");
+// Igual que la app (src/lib/runtime.ts): "db" guarda las portadas en la tabla
+// covers (Netlify y otros hostings sin disco); por defecto, en data/uploads.
+const coverStorage = process.env.COVER_STORAGE === "db" ? "db" : "fs";
+let coverDb: ReturnType<typeof drizzle> | null = null;
 
+async function saveCover(name: string, data: Buffer): Promise<void> {
+  if (coverStorage === "db") {
+    if (!coverDb) throw new Error("La base no está lista para guardar portadas");
+    await coverDb
+      .insert(covers)
+      .values({ name, data, contentType: "image/webp" })
+      .onConflictDoUpdate({ target: covers.name, set: { data, contentType: "image/webp" } });
+    return;
+  }
+  await writeFile(path.join(uploadsDir, name), data);
+}
+
+// Categorías iniciales acordadas con el centro cultural. Se pueden crear,
+// renombrar, reordenar y eliminar desde el panel (Categorías).
 const CATEGORY_NAMES = [
-  "Infantil",
-  "Juvenil",
+  "Infancias",
   "Poesía",
   "Narrativa",
-  "Cuento",
-  "Ensayo",
   "Historia",
-  "Arte",
-  "Ciencia ficción",
-  "Fantasía",
-  "Cómic",
-  "Otros",
+  "Medio Ambiente",
+  "Pueblos ancestrales",
+  "Afrodescendientes",
+  "LGBTQ+",
+  "Feminismos",
+  "Fanzinoteca",
 ];
 
 type SeedItem = {
@@ -46,15 +62,15 @@ const BOOKS: SeedItem[] = [
   { title: "Rayuela", authors: "Cortázar, Julio", category: "Narrativa", year: 1963, type: "libro" },
   { title: "La casa de los espíritus", authors: "Allende, Isabel", category: "Narrativa", year: 1982, type: "libro" },
   { title: "Pedro Páramo", authors: "Rulfo, Juan", category: "Narrativa", year: 1955, type: "libro" },
-  { title: "Ficciones", authors: "Borges, Jorge Luis", category: "Cuento", year: 1944, type: "libro" },
-  { title: "El Aleph", authors: "Borges, Jorge Luis", category: "Cuento", year: 1949, type: "libro" },
+  { title: "Ficciones", authors: "Borges, Jorge Luis", category: "Narrativa", year: 1944, type: "libro" },
+  { title: "El Aleph", authors: "Borges, Jorge Luis", category: "Narrativa", year: 1949, type: "libro" },
   { title: "Veinte poemas de amor y una canción desesperada", authors: "Neruda, Pablo", category: "Poesía", year: 1924, type: "libro" },
   { title: "Residencia en la tierra", authors: "Neruda, Pablo", category: "Poesía", year: 1933, type: "libro" },
   { title: "Canto general", authors: "Neruda, Pablo", category: "Poesía", year: 1950, type: "libro" },
   { title: "Altazor", authors: "Huidobro, Vicente", category: "Poesía", year: 1931, type: "libro" },
   { title: "Poema de Chile", authors: "Mistral, Gabriela", category: "Poesía", year: 1967, type: "libro" },
   { title: "Desolación", authors: "Mistral, Gabriela", category: "Poesía", year: 1922, type: "libro" },
-  { title: "La amortajada", authors: "Bombal, María Luisa", category: "Narrativa", year: 1938, type: "libro" },
+  { title: "La amortajada", authors: "Bombal, María Luisa", category: "Feminismos", year: 1938, type: "libro" },
   { title: "El obsceno pájaro de la noche", authors: "Donoso, José", category: "Narrativa", year: 1970, type: "libro" },
   { title: "Casa de campo", authors: "Donoso, José", category: "Narrativa", year: 1978, type: "libro" },
   { title: "Coronación", authors: "Donoso, José", category: "Narrativa", year: 1957, type: "libro" },
@@ -64,62 +80,62 @@ const BOOKS: SeedItem[] = [
   { title: "La fiesta del Chivo", authors: "Vargas Llosa, Mario", category: "Narrativa", year: 2000, type: "libro" },
   { title: "El amor en los tiempos del cólera", authors: "García Márquez, Gabriel", category: "Narrativa", year: 1985, type: "libro" },
   { title: "Crónica de una muerte anunciada", authors: "García Márquez, Gabriel", category: "Narrativa", year: 1981, type: "libro" },
-  { title: "Bestiario", authors: "Cortázar, Julio", category: "Cuento", year: 1951, type: "libro" },
-  { title: "Las armas secretas", authors: "Cortázar, Julio", category: "Cuento", year: 1959, type: "libro" },
+  { title: "Bestiario", authors: "Cortázar, Julio", category: "Narrativa", year: 1951, type: "libro" },
+  { title: "Las armas secretas", authors: "Cortázar, Julio", category: "Narrativa", year: 1959, type: "libro" },
   { title: "La tregua", authors: "Benedetti, Mario", category: "Narrativa", year: 1960, type: "libro" },
   { title: "El túnel", authors: "Sábato, Ernesto", category: "Narrativa", year: 1948, type: "libro" },
   { title: "Sobre héroes y tumbas", authors: "Sábato, Ernesto", category: "Narrativa", year: 1961, type: "libro" },
-  { title: "La invención de Morel", authors: "Bioy Casares, Adolfo", category: "Ciencia ficción", year: 1940, type: "libro" },
-  { title: "El Eternauta", authors: "Oesterheld, Héctor Germán", category: "Cómic", year: 1957, type: "libro" },
+  { title: "La invención de Morel", authors: "Bioy Casares, Adolfo", category: "Narrativa", year: 1940, type: "libro" },
+  { title: "El Eternauta", authors: "Oesterheld, Héctor Germán", category: "Narrativa", year: 1957, type: "libro" },
   { title: "Martín Fierro", authors: "Hernández, José", category: "Poesía", year: 1872, type: "libro" },
-  { title: "Facundo", authors: "Sarmiento, Domingo Faustino", category: "Ensayo", year: 1845, type: "libro" },
-  { title: "Nuestra América", authors: "Martí, José", category: "Ensayo", year: 1891, type: "libro" },
-  { title: "Los ríos profundos", authors: "Arguedas, José María", category: "Narrativa", year: 1958, type: "libro" },
-  { title: "Hombres de maíz", authors: "Asturias, Miguel Ángel", category: "Narrativa", year: 1949, type: "libro" },
-  { title: "El reino de este mundo", authors: "Carpentier, Alejo", category: "Narrativa", year: 1949, type: "libro" },
-  { title: "Paradiso", authors: "Lezama Lima, José", category: "Narrativa", year: 1966, type: "libro" },
+  { title: "Facundo", authors: "Sarmiento, Domingo Faustino", category: "Historia", year: 1845, type: "libro" },
+  { title: "Nuestra América", authors: "Martí, José", category: "Historia", year: 1891, type: "libro" },
+  { title: "Los ríos profundos", authors: "Arguedas, José María", category: "Pueblos ancestrales", year: 1958, type: "libro" },
+  { title: "Hombres de maíz", authors: "Asturias, Miguel Ángel", category: "Pueblos ancestrales", year: 1949, type: "libro" },
+  { title: "El reino de este mundo", authors: "Carpentier, Alejo", category: "Afrodescendientes", year: 1949, type: "libro" },
+  { title: "Paradiso", authors: "Lezama Lima, José", category: "LGBTQ+", year: 1966, type: "libro" },
   { title: "Aura", authors: "Fuentes, Carlos", category: "Narrativa", year: 1962, type: "libro" },
   { title: "La muerte de Artemio Cruz", authors: "Fuentes, Carlos", category: "Narrativa", year: 1962, type: "libro" },
-  { title: "El laberinto de la soledad", authors: "Paz, Octavio", category: "Ensayo", year: 1950, type: "libro" },
+  { title: "El laberinto de la soledad", authors: "Paz, Octavio", category: "Historia", year: 1950, type: "libro" },
   { title: "Libertad bajo palabra", authors: "Paz, Octavio", category: "Poesía", year: 1949, type: "libro" },
   { title: "Árbol de Diana", authors: "Pizarnik, Alejandra", category: "Poesía", year: 1962, type: "libro" },
   { title: "La condesa sangrienta", authors: "Pizarnik, Alejandra", category: "Poesía", year: 1971, type: "libro" },
-  { title: "El Principito", authors: "Saint-Exupéry, Antoine de", category: "Infantil", year: 1943, type: "libro" },
-  { title: "La historia sin fin", authors: "Ende, Michael", category: "Fantasía", year: 1979, type: "libro" },
-  { title: "El señor de los anillos", authors: "Tolkien, J. R. R.", category: "Fantasía", year: 1954, type: "libro" },
-  { title: "Crónicas marcianas", authors: "Bradbury, Ray", category: "Ciencia ficción", year: 1950, type: "libro" },
-  { title: "1984", authors: "Orwell, George", category: "Ciencia ficción", year: 1949, type: "libro" },
-  { title: "Rebelión en la granja", authors: "Orwell, George", category: "Fantasía", year: 1945, type: "libro" },
-  { title: "Dune", authors: "Herbert, Frank", category: "Ciencia ficción", year: 1965, type: "libro" },
-  { title: "La ciudad y las estrellas", authors: "Clarke, Arthur C.", category: "Ciencia ficción", year: 1956, type: "libro" },
+  { title: "El Principito", authors: "Saint-Exupéry, Antoine de", category: "Infancias", year: 1943, type: "libro" },
+  { title: "La historia sin fin", authors: "Ende, Michael", category: "Infancias", year: 1979, type: "libro" },
+  { title: "El señor de los anillos", authors: "Tolkien, J. R. R.", category: "Narrativa", year: 1954, type: "libro" },
+  { title: "Crónicas marcianas", authors: "Bradbury, Ray", category: "Narrativa", year: 1950, type: "libro" },
+  { title: "1984", authors: "Orwell, George", category: "Narrativa", year: 1949, type: "libro" },
+  { title: "Rebelión en la granja", authors: "Orwell, George", category: "Narrativa", year: 1945, type: "libro" },
+  { title: "Dune", authors: "Herbert, Frank", category: "Narrativa", year: 1965, type: "libro" },
+  { title: "La ciudad y las estrellas", authors: "Clarke, Arthur C.", category: "Narrativa", year: 1956, type: "libro" },
 ];
 
 const FANZINES: SeedItem[] = [
-  { title: "Fanzine Lunar", authors: "Colectivo Lunar", category: "Poesía", year: 2023, type: "fanzine" },
-  { title: "Trazo Suelto #4", authors: "Taller de Grabado CCVA", category: "Arte", year: 2024, type: "fanzine" },
-  { title: "Versos de Bolsillo", authors: "Colectivo Versos", category: "Poesía", year: 2022, type: "fanzine" },
-  { title: "La Grieta", authors: "Colectivo La Grieta", category: "Ensayo", year: 2023, type: "fanzine" },
-  { title: "Zine Sonoro", authors: "Radio Comunitaria", category: "Arte", year: 2024, type: "fanzine" },
-  { title: "Cuaderno de Campo", authors: "Agrupación Cerro", category: "Ensayo", year: 2021, type: "fanzine" },
-  { title: "Historias del Barrio", authors: "Vecinas y Vecinos", category: "Cuento", year: 2023, type: "fanzine" },
-  { title: "Cómic de Bolsillo #2", authors: "Taller de Cómic", category: "Cómic", year: 2024, type: "fanzine" },
-  { title: "Poesía en Tránsito", authors: "Colectivo Tránsito", category: "Poesía", year: 2022, type: "fanzine" },
-  { title: "Fanzine Fungi", authors: "Colectivo Fungi", category: "Arte", year: 2023, type: "fanzine" },
-  { title: "La Bicicleta Roja", authors: "Taller Literario Infantil", category: "Infantil", year: 2024, type: "fanzine" },
-  { title: "Ruido Blanco", authors: "Colectivo Ruido", category: "Poesía", year: 2023, type: "fanzine" },
+  { title: "Fanzine Lunar", authors: "Colectivo Lunar", category: "Fanzinoteca", year: 2023, type: "fanzine" },
+  { title: "Trazo Suelto #4", authors: "Taller de Grabado CCAN", category: "Fanzinoteca", year: 2024, type: "fanzine" },
+  { title: "Versos de Bolsillo", authors: "Colectivo Versos", category: "Fanzinoteca", year: 2022, type: "fanzine" },
+  { title: "La Grieta", authors: "Colectivo La Grieta", category: "Fanzinoteca", year: 2023, type: "fanzine" },
+  { title: "Zine Sonoro", authors: "Radio Comunitaria", category: "Fanzinoteca", year: 2024, type: "fanzine" },
+  { title: "Cuaderno de Campo", authors: "Agrupación Cerro", category: "Medio Ambiente", year: 2021, type: "fanzine" },
+  { title: "Historias del Barrio", authors: "Vecinas y Vecinos", category: "Fanzinoteca", year: 2023, type: "fanzine" },
+  { title: "Cómic de Bolsillo #2", authors: "Taller de Cómic", category: "Fanzinoteca", year: 2024, type: "fanzine" },
+  { title: "Poesía en Tránsito", authors: "Colectivo Tránsito", category: "Fanzinoteca", year: 2022, type: "fanzine" },
+  { title: "Fanzine Fungi", authors: "Colectivo Fungi", category: "Medio Ambiente", year: 2023, type: "fanzine" },
+  { title: "La Bicicleta Roja", authors: "Taller Literario Infantil", category: "Infancias", year: 2024, type: "fanzine" },
+  { title: "Ruido Blanco", authors: "Colectivo Ruido", category: "Fanzinoteca", year: 2023, type: "fanzine" },
   { title: "Memorias del Puente", authors: "Agrupación Puente", category: "Historia", year: 2022, type: "fanzine" },
-  { title: "Zine Feminista", authors: "Colectiva Amapola", category: "Ensayo", year: 2024, type: "fanzine" },
-  { title: "Dibujos de Domingo", authors: "Ilustradorxs CCVA", category: "Cómic", year: 2023, type: "fanzine" },
-  { title: "Cartas al Mar", authors: "Colectivo Costero", category: "Poesía", year: 2021, type: "fanzine" },
-  { title: "El Ojo de la Cerradura", authors: "Colectivo Ojo", category: "Cuento", year: 2023, type: "fanzine" },
-  { title: "Fanzine de Oficios", authors: "Red de Oficios", category: "Historia", year: 2022, type: "fanzine" },
-  { title: "Páginas Sueltas", authors: "Taller de Encuadernación", category: "Arte", year: 2024, type: "fanzine" },
-  { title: "Microrrelatos de Micro", authors: "Colectivo Micro", category: "Cuento", year: 2023, type: "fanzine" },
-  { title: "Zine Escolar", authors: "Escuela Villa Alemana", category: "Juvenil", year: 2024, type: "fanzine" },
-  { title: "Poemas para Llevar", authors: "Colectivo Llevar", category: "Poesía", year: 2022, type: "fanzine" },
-  { title: "La Luciérnaga", authors: "Colectivo Luciérnaga", category: "Infantil", year: 2023, type: "fanzine" },
-  { title: "Fanzine Astronómico", authors: "Club de Astronomía", category: "Ciencia ficción", year: 2024, type: "fanzine" },
-  { title: "Cuadernos de Invierno", authors: "Colectivo Invierno", category: "Poesía", year: 2021, type: "fanzine" },
+  { title: "Zine Feminista", authors: "Colectiva Amapola", category: "Feminismos", year: 2024, type: "fanzine" },
+  { title: "Dibujos de Domingo", authors: "Ilustradorxs CCAN", category: "Fanzinoteca", year: 2023, type: "fanzine" },
+  { title: "Cartas al Mar", authors: "Colectivo Costero", category: "Medio Ambiente", year: 2021, type: "fanzine" },
+  { title: "El Ojo de la Cerradura", authors: "Colectivo Ojo", category: "Fanzinoteca", year: 2023, type: "fanzine" },
+  { title: "Fanzine de Oficios", authors: "Red de Oficios", category: "Fanzinoteca", year: 2022, type: "fanzine" },
+  { title: "Páginas Sueltas", authors: "Taller de Encuadernación", category: "Fanzinoteca", year: 2024, type: "fanzine" },
+  { title: "Microrrelatos de Micro", authors: "Colectivo Micro", category: "Fanzinoteca", year: 2023, type: "fanzine" },
+  { title: "Zine Escolar", authors: "Escuela Villa Alemana", category: "Fanzinoteca", year: 2024, type: "fanzine" },
+  { title: "Poemas para Llevar", authors: "Colectivo Llevar", category: "Fanzinoteca", year: 2022, type: "fanzine" },
+  { title: "La Luciérnaga", authors: "Colectivo Luciérnaga", category: "Infancias", year: 2023, type: "fanzine" },
+  { title: "Fanzine Astronómico", authors: "Club de Astronomía", category: "Fanzinoteca", year: 2024, type: "fanzine" },
+  { title: "Cuadernos de Invierno", authors: "Colectivo Invierno", category: "Fanzinoteca", year: 2021, type: "fanzine" },
 ];
 
 const PALETTES: [string, string][] = [
@@ -185,7 +201,7 @@ function coverSvg(item: SeedItem, index: number): string {
   </defs>
   <rect width="600" height="900" fill="url(#g)"/>
   <rect x="30" y="30" width="540" height="840" fill="none" stroke="rgba(255,255,255,0.35)" stroke-width="2"/>
-  <text x="60" y="90" font-family="Helvetica, Arial, sans-serif" font-size="24" letter-spacing="6" fill="rgba(255,255,255,0.85)">BIBLIOTECA CCVA</text>
+  <text x="60" y="90" font-family="Helvetica, Arial, sans-serif" font-size="24" letter-spacing="6" fill="rgba(255,255,255,0.85)">BIBLIOTECA CCAN</text>
   <text x="60" y="130" font-family="Helvetica, Arial, sans-serif" font-size="20" letter-spacing="4" fill="rgba(255,255,255,0.6)">${badge}</text>
   <text x="60" y="330" font-family="Georgia, 'Times New Roman', serif" font-size="54" font-weight="bold" fill="#ffffff">${titleSpans}</text>
   <text x="60" y="780" font-family="Helvetica, Arial, sans-serif" font-size="28" fill="rgba(255,255,255,0.9)">${escapeXml(item.authors)}</text>
@@ -239,7 +255,8 @@ async function downloadCover(coverId: number, coverName: string): Promise<boolea
         .rotate()
         .resize(720, 1080, { fit: "inside", withoutEnlargement: true })
         .webp({ quality: 86 })
-        .toFile(path.join(uploadsDir, coverName));
+        .toBuffer()
+        .then((data) => saveCover(coverName, data));
       return true;
     } catch {
       // probamos con el siguiente tamaño
@@ -282,8 +299,18 @@ async function fetchRealCover(item: SeedItem, coverName: string): Promise<boolea
 async function main() {
   const client = postgres(connectionString, { max: 1 });
   const db = drizzle(client);
+  coverDb = db;
 
-  await mkdir(uploadsDir, { recursive: true });
+  if (coverStorage === "fs") await mkdir(uploadsDir, { recursive: true });
+
+  if (reset) {
+    // los ejemplares se borran antes: la FK impide borrar categorías en uso
+    await db.delete(items);
+    await db.delete(visits);
+    await db.delete(categories);
+    if (coverStorage === "db") await db.delete(covers);
+    console.log("Datos anteriores eliminados (--reset).");
+  }
 
   for (const [index, name] of CATEGORY_NAMES.entries()) {
     await db
@@ -296,12 +323,6 @@ async function main() {
   if (existing.length > 0 && !reset) {
     console.log("Ya hay ejemplares cargados; no se siembran de nuevo (usa --reset).");
   } else {
-    if (reset) {
-      await db.delete(items);
-      await db.delete(visits);
-      console.log("Datos anteriores eliminados (--reset).");
-    }
-
     const allCategories = await db.select().from(categories);
     const byName = new Map(allCategories.map((c) => [c.name, c.id]));
 
@@ -324,15 +345,16 @@ async function main() {
       }
 
       if (!hasRealCover) {
-        await sharp(Buffer.from(coverSvg(item, index)))
-          .webp({ quality: 86 })
-          .toFile(path.join(uploadsDir, coverName));
+        await saveCover(
+          coverName,
+          await sharp(Buffer.from(coverSvg(item, index))).webp({ quality: 86 }).toBuffer(),
+        );
       }
 
       const locationCode =
         item.type === "libro"
-          ? `CCVA-L-${String(++bookCount).padStart(3, "0")}`
-          : `CCVA-Z-${String(++zineCount).padStart(3, "0")}`;
+          ? `CCAN-L-${String(++bookCount).padStart(3, "0")}`
+          : `CCAN-Z-${String(++zineCount).padStart(3, "0")}`;
 
       await db.insert(items).values({
         locationCode,
@@ -342,7 +364,7 @@ async function main() {
         categoryId,
         year: item.year,
         coverPath: coverName,
-        description: `${item.title}, de ${item.authors}. Disponible para lectura presencial en la biblioteca del Centro Cultural Villa Alemana.`,
+        description: `${item.title}, de ${item.authors}. Disponible para lectura presencial en la biblioteca del Centro Cultural Antu Newen.`,
         available: index % 6 !== 0,
       });
     }

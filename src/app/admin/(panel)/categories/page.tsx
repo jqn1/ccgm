@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { AdminBreadcrumbs } from "@/components/admin/admin-breadcrumbs";
 import { CategoryManager } from "@/components/admin/category-manager";
 import {
   Card,
@@ -20,10 +21,12 @@ export default async function CategoriesPage() {
   return (
     <div className="mx-auto max-w-2xl space-y-4">
       <div>
+        <AdminBreadcrumbs items={[{ label: "Categorías" }]} />
         <h1 className="text-xl font-semibold tracking-tight">Categorías</h1>
         <p className="text-sm text-muted-foreground">
-          Lista cerrada acordada con el centro cultural. Los ejemplares usan
-          estas categorías en los filtros del catálogo.
+          Categorías del catálogo del centro cultural. Puedes agregar,
+          renombrar, reordenar y eliminar; los cambios se ven de inmediato en
+          los filtros del catálogo y en el formulario de ejemplares.
         </p>
       </div>
 
@@ -31,7 +34,7 @@ export default async function CategoriesPage() {
         <CardHeader>
           <CardTitle className="text-base">Lista actual</CardTitle>
           <CardDescription>
-            No puedes eliminar una categoría que esté en uso.
+            Usa las flechas para cambiar el orden en que aparecen en los filtros. No puedes eliminar una categoría que esté en uso.
           </CardDescription>
         </CardHeader>
         <CardContent>

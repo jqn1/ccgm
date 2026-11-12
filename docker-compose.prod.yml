@@ -1,24 +1,79 @@
 # Producción: app + PostgreSQL + Caddy (HTTPS automático).
-# Uso: docker compose -f docker-compose.prod.yml --env-file .env.production up -d
+#
+# Pensado para una VM pequeña (Oracle Cloud Always Free, 1 GB de RAM):
+# la imagen de la app se construye en GitHub Actions y aquí solo se descarga.
+#
+#   docker compose -f docker-compose.prod.yml --env-file .env.production pull
+#   docker compose -f docker-compose.prod.yml --env-file .env.production run --rm migrate
+#   docker compose -f docker-compose.prod.yml --env-file .env.production up -d
+#
+# Para construir la imagen en la propia máquina (necesita ~2 GB de RAM o swap):
+#   docker compose -f docker-compose.prod.yml --env-file .env.production build
+
+# Rotación de logs: sin esto los logs de Docker crecen hasta llenar el disco.
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+x-app-env: &app-env
+  DATABASE_URL: postgres://${POSTGRES_USER:-ccan}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-ccan}
+
 services:
   db:
     image: postgres:16-alpine
     restart: unless-stopped
+    logging: *logging
     environment:
-      POSTGRES_USER: ${POSTGRES_USER:-ccva}
+      POSTGRES_USER: ${POSTGRES_USER:-ccan}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?define POSTGRES_PASSWORD}
-      POSTGRES_DB: ${POSTGRES_DB:-ccva}
+      POSTGRES_DB: ${POSTGRES_DB:-ccan}
+    # Ajustes para ~300 MB de RAM y disco SSD (los valores por defecto
+    # suponen una máquina más grande y discos mecánicos).
+    command:
+      - postgres
+      - -c
+      - shared_buffers=96MB
+      - -c
+      - effective_cache_size=256MB
+      - -c
+      - work_mem=4MB
+      - -c
+      - maintenance_work_mem=32MB
+      - -c
+      - max_connections=30
+      - -c
+      - random_page_cost=1.1
     volumes:
-      - ccva-db-data:/var/lib/postgresql/data
+      - ccan-db-data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-ccva} -d ${POSTGRES_DB:-ccva}"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-ccan} -d ${POSTGRES_DB:-ccan}"]
       interval: 10s
       timeout: 5s
       retries: 10
+    deploy:
+      resources:
+        limits:
+          memory: 384M
 
-  # Servicio de una sola ejecución para aplicar migraciones (y opcionalmente seed).
-  # Uso: docker compose -f docker-compose.prod.yml --env-file .env.production run --rm migrate
+  # Migraciones con la misma imagen de la app (dist/migrate.mjs + drizzle/):
+  # no compila nada en la VM.
+  #   docker compose -f docker-compose.prod.yml --env-file .env.production run --rm migrate
   migrate:
+    image: ${APP_IMAGE:-ghcr.io/jqn1/ccgm:latest}
+    depends_on:
+      db:
+        condition: service_healthy
+    environment: *app-env
+    command: ["node", "migrate.mjs"]
+    restart: "no"
+    logging: *logging
+    profiles: ["tools"]
+
+  # Datos de ejemplo (opcional). Construye la etapa "builder" completa, así
+  # que necesita RAM o swap; en la VM de 1 GB, mejor no usarlo.
+  seed:
     build:
       context: .
       target: builder
@@ -26,31 +81,46 @@ services:
       db:
         condition: service_healthy
     environment:
-      DATABASE_URL: postgres://${POSTGRES_USER:-ccva}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-ccva}
-    command: pnpm db:migrate
+      <<: *app-env
+      UPLOAD_DIR: /app/data/uploads
+    volumes:
+      - ccan-uploads:/app/data/uploads
+    command: pnpm db:seed
     restart: "no"
     profiles: ["tools"]
 
   app:
+    image: ${APP_IMAGE:-ghcr.io/jqn1/ccgm:latest}
     build: .
     restart: unless-stopped
+    logging: *logging
     depends_on:
       db:
         condition: service_healthy
     environment:
-      DATABASE_URL: postgres://${POSTGRES_USER:-ccva}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-ccva}
+      <<: *app-env
       ADMIN_USER: ${ADMIN_USER:?define ADMIN_USER}
       ADMIN_PASSWORD_HASH: ${ADMIN_PASSWORD_HASH:?define ADMIN_PASSWORD_HASH}
       SESSION_SECRET: ${SESSION_SECRET:?define SESSION_SECRET}
       UPLOAD_DIR: /app/data/uploads
+      # URL pública para sitemap, robots.txt y metadatos de redes sociales
+      SITE_URL: https://${DOMAIN:-localhost}
+      # deja margen bajo el límite del contenedor para buffers de sharp
+      NODE_OPTIONS: --max-old-space-size=320
     volumes:
-      - ccva-uploads:/app/data/uploads
+      - ccan-uploads:/app/data/uploads
+    deploy:
+      resources:
+        limits:
+          memory: 448M
 
   caddy:
     image: caddy:2
     restart: unless-stopped
+    logging: *logging
     depends_on:
-      - app
+      app:
+        condition: service_healthy
     ports:
       - "80:80"
       - "443:443"
@@ -58,11 +128,17 @@ services:
       DOMAIN: ${DOMAIN:-localhost}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
-      - ccva-caddy-data:/data
-      - ccva-caddy-config:/config
+      # Caddy sirve las portadas directo del volumen (sin pasar por Node)
+      - ccan-uploads:/srv/uploads:ro
+      - ccan-caddy-data:/data
+      - ccan-caddy-config:/config
+    deploy:
+      resources:
+        limits:
+          memory: 96M
 
 volumes:
-  ccva-db-data:
-  ccva-uploads:
-  ccva-caddy-data:
-  ccva-caddy-config:
+  ccan-db-data:
+  ccan-uploads:
+  ccan-caddy-data:
+  ccan-caddy-config:

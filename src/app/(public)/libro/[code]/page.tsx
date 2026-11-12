@@ -6,6 +6,7 @@ import { notFound } from "next/navigation";
 import { AvailabilityBadge } from "@/components/catalog/availability-badge";
 import { CoverImage } from "@/components/catalog/cover-image";
 import { Badge } from "@/components/ui/badge";
+import { SITE } from "@/lib/constants";
 import { formatIsbn } from "@/lib/isbn";
 import { getItemByCode } from "@/lib/items";
 
@@ -16,10 +17,24 @@ type Props = {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { code } = await params;
   const item = await getItemByCode(code);
-  if (!item) return { title: "Ejemplar no encontrado" };
+  if (!item) return { title: "Ejemplar no encontrado", robots: { index: false } };
+  const description = `${item.title} — ${item.authors}. ${item.categoryName}. ${
+    item.available ? "Disponible" : "No disponible"
+  } para lectura presencial.`;
+  const path = `/libro/${item.locationCode}`;
   return {
     title: item.title,
-    description: `${item.title} — ${item.authors}. ${item.categoryName}.`,
+    description,
+    alternates: { canonical: path },
+    openGraph: {
+      type: "book",
+      url: path,
+      title: item.title,
+      description,
+      images: item.coverPath
+        ? [{ url: `/uploads/${item.coverPath}`, alt: `Portada de ${item.title}` }]
+        : undefined,
+    },
   };
 }
 
@@ -80,8 +95,23 @@ export default async function BookPage({ params }: Props) {
               </p>
             ) : (
               <p>
-                <strong>Actualmente no disponible.</strong> Puedes consultar por
-                Instagram al centro cultural.
+                <strong>Actualmente no disponible.</strong>{" "}
+                {SITE.instagramUrl ? (
+                  <>
+                    Puedes consultar por{" "}
+                    <a
+                      href={SITE.instagramUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-medium underline underline-offset-2"
+                    >
+                      Instagram
+                    </a>{" "}
+                    al centro cultural.
+                  </>
+                ) : (
+                  "Puedes consultar directamente en el centro cultural."
+                )}
               </p>
             )}
           </div>

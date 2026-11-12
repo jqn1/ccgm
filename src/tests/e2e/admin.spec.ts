@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 // Credenciales de desarrollo definidas en .env.local (ver README).
 const ADMIN_USER = "admin";
-const ADMIN_PASSWORD = "ccva2026";
+const ADMIN_PASSWORD = "ccan2026";
 const TEST_TITLE = `Libro de prueba E2E ${Date.now()}`;
 
 test.describe("panel de gestión", () => {
@@ -58,7 +58,7 @@ test.describe("panel de gestión", () => {
 
     const row = page.locator("tbody tr", { hasText: TEST_TITLE });
     await expect(row).toBeVisible();
-    await expect(row.getByText(/CCVA-L-\d+/)).toBeVisible();
+    await expect(row.getByText(/CCAN-L-\d+/)).toBeVisible();
 
     await row.getByRole("switch").click();
     await expect(page.getByText("Marcado como no disponible")).toBeVisible();

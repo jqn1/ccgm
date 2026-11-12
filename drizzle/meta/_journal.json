@@ -8,6 +8,41 @@
       "when": 1791344442290,
       "tag": "0000_complex_falcon",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1792069463080,
+      "tag": "0001_rapid_bastion",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1792070848338,
+      "tag": "0002_busqueda_sin_tildes",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1792071324168,
+      "tag": "0003_busqueda_por_similitud",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1794437538267,
+      "tag": "0004_codigos_ccan",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1794441967237,
+      "tag": "0005_portadas_y_limites_en_base",
+      "breakpoints": true
     }
   ]
 }

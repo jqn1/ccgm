@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 
-const FLAG = "ccva-visit-tracked";
+const FLAG = "ccan-visit-tracked";
 
 export function VisitTracker() {
   useEffect(() => {

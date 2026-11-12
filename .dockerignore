@@ -10,3 +10,4 @@ playwright-report
 .env*
 *.pptx
 PLAN.md
+dist

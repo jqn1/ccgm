@@ -1,0 +1,20 @@
+# Ajustes sobre docker-compose.prod.yml para probar con un túnel de Cloudflare:
+#
+#   docker compose -f docker-compose.prod.yml -f docker-compose.tunnel.yml --env-file .env.tunnel up -d
+#   cloudflared tunnel --url http://localhost:8080
+#
+# Caddy queda solo en 127.0.0.1:8080 (HTTP): nadie de la red local puede
+# entrar directo, solo a través de la URL https://….trycloudflare.com.
+services:
+  app:
+    environment:
+      # la URL del túnel cambia cada vez: se deduce de cada request
+      SITE_URL: ""
+  caddy:
+    ports: !override
+      - "127.0.0.1:8080:80"
+    volumes: !override
+      - ./Caddyfile.tunnel:/etc/caddy/Caddyfile:ro
+      - ccan-uploads:/srv/uploads:ro
+      - ccan-caddy-data:/data
+      - ccan-caddy-config:/config

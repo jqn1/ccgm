@@ -1,6 +1,6 @@
 # Manual de uso — Panel de gestión
 
-Guía para el equipo gestor de la biblioteca del Centro Cultural Villa Alemana.
+Guía para el equipo gestor de la biblioteca del Centro Cultural Antu Newen.
 Con este panel se agregan, editan y dan de baja los libros y fanzines del
 catálogo, y se controla su disponibilidad para lectura presencial.
 
@@ -27,7 +27,7 @@ catálogo, y se controla su disponibilidad para lectura presencial.
 5. Deja la **disponibilidad** en “Disponible” si el ejemplar está en la
    biblioteca.
 6. Toca **Agregar ejemplar**. El sistema asigna el **código de ubicación**
-   automáticamente (CCVA-L-### para libros, CCVA-Z-### para fanzines).
+   automáticamente (CCAN-L-### para libros, CCAN-Z-### para fanzines).
 
 Tiempo esperado por ejemplar: **menos de 3 minutos**.
 
@@ -82,11 +82,16 @@ En **Categorías** puedes:
 
 - **Agregar** una categoría nueva (se usa de inmediato en los filtros del
   catálogo y en el formulario de ejemplares).
-- **Eliminar** una categoría. Si algún ejemplar la está usando, el sistema no
-  lo permitirá: primero cambia esos ejemplares a otra categoría.
+- **Renombrar** una categoría con el lápiz. Los ejemplares que la usan se
+  actualizan solos.
+- **Reordenar** con las flechas: es el orden en que aparecen en los filtros.
+- **Eliminar** una categoría (pide confirmación). Si algún ejemplar la está
+  usando, el sistema no lo permitirá: primero cambia esos ejemplares a otra
+  categoría.
 
-Mantén la lista corta y acordada con el centro (es la misma “lista cerrada” del
-protocolo de catalogación).
+Las categorías iniciales son: Infancias, Poesía, Narrativa, Historia, Medio
+Ambiente, Pueblos ancestrales, Afrodescendientes, LGBTQ+, Feminismos y
+Fanzinoteca. Conviene mantener la lista corta y acordada con el centro.
 
 ## 7. Respaldo de datos
 

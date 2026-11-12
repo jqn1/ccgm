@@ -2,7 +2,10 @@ import { requireSession } from "@/lib/auth";
 import { listItems } from "@/lib/items";
 
 function csvEscape(value: unknown): string {
-  const text = value === null || value === undefined ? "" : String(value);
+  let text = value === null || value === undefined ? "" : String(value);
+  // Evita que Excel/Sheets interpreten la celda como fórmula (inyección CSV):
+  // un título como "=HYPERLINK(...)" se exporta como texto.
+  if (/^[=+\-@\t\r]/.test(text)) text = `'${text}`;
   return `"${text.replace(/"/g, '""')}"`;
 }
 
@@ -47,7 +50,7 @@ export async function GET() {
   return new Response(`\uFEFF${csv}`, {
     headers: {
       "Content-Type": "text/csv; charset=utf-8",
-      "Content-Disposition": `attachment; filename="catalogo-ccva-${today}.csv"`,
+      "Content-Disposition": `attachment; filename="catalogo-ccan-${today}.csv"`,
     },
   });
 }

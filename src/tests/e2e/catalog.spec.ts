@@ -29,19 +29,19 @@ test.describe("catálogo público", () => {
     await expect(page).toHaveURL(/type=fanzine/);
 
     const firstCard = page.locator('a[href^="/libro/"]').first();
-    await expect(firstCard).toHaveAttribute("href", /CCVA-Z-/);
+    await expect(firstCard).toHaveAttribute("href", /CCAN-Z-/);
 
     await page.getByRole("button", { name: "Limpiar" }).click();
     await expect(page).not.toHaveURL(/type=fanzine/);
   });
 
   test("la ficha muestra datos y disponibilidad", async ({ page }) => {
-    await page.goto("/libro/CCVA-L-002");
+    await page.goto("/libro/CCAN-L-002");
 
     await expect(
       page.getByRole("heading", { name: "Rayuela" }),
     ).toBeVisible();
-    await expect(page.getByText("Ubicación en estantería: CCVA-L-002")).toBeVisible();
+    await expect(page.getByText("Ubicación en estantería: CCAN-L-002")).toBeVisible();
     await expect(
       page.getByText(/Disponible para lectura presencial|Actualmente no disponible/).first(),
     ).toBeVisible();

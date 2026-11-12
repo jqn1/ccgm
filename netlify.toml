@@ -1,0 +1,24 @@
+# Despliegue en Netlify (plan gratuito) con base de datos en Neon.
+# Guía completa: README → "Deploy en Netlify + Neon".
+#
+# Variables que hay que definir en Netlify (Site configuration → Environment
+# variables, alcance "Builds" y "Functions"):
+#   DATABASE_URL           cadena de conexión de Neon con pooler (-pooler en el host)
+#   DATABASE_URL_UNPOOLED  cadena directa de Neon (la usan las migraciones)
+#   ADMIN_USER, ADMIN_PASSWORD_HASH, SESSION_SECRET
+#   SITE_URL               opcional: https://<sitio>.netlify.app o el dominio propio
+
+[build]
+  # aplica las migraciones pendientes antes de compilar (las ya aplicadas se saltan)
+  command = "pnpm db:migrate && pnpm build"
+
+[build.environment]
+  NODE_VERSION = "22"
+  NEXT_TELEMETRY_DISABLED = "1"
+  # Escáner de secretos de Netlify:
+  # - ADMIN_USER no es secreto y su valor ("admin") aparece en todas las rutas
+  #   del panel (/admin/...), así que siempre daría falso positivo.
+  # - La caché de Turbopack guarda los valores de entorno, pero Netlify no la
+  #   publica (solo la reutiliza entre builds). El resto sí se sigue revisando.
+  SECRETS_SCAN_OMIT_KEYS = "ADMIN_USER"
+  SECRETS_SCAN_OMIT_PATHS = ".netlify/.next/cache/**"

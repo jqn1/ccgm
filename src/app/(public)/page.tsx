@@ -5,41 +5,32 @@ import { BookX } from "lucide-react";
 import { CatalogFilters } from "@/components/catalog/catalog-filters";
 import { ItemCard } from "@/components/catalog/item-card";
 import { VisitTracker } from "@/components/catalog/visit-tracker";
+import { PaginationNav } from "@/components/pagination-nav";
 import { Skeleton } from "@/components/ui/skeleton";
-import type { ItemType } from "@/lib/constants";
-import { listCategories, listItems } from "@/lib/items";
+import { parseCatalogParams, type SearchParams } from "@/lib/catalog-params";
+import { listCategories, listItemsPage } from "@/lib/items";
 
 export const metadata: Metadata = {
   title: "Catálogo",
 };
 
-type Props = {
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
-};
+// 30 cabe justo en las grillas de 2, 3 y 5 columnas
+const PAGE_SIZE = 30;
 
-function first(value: string | string[] | undefined): string | undefined {
-  if (Array.isArray(value)) return value[0];
-  return value ?? undefined;
-}
+type Props = {
+  searchParams: Promise<SearchParams>;
+};
 
 export default async function HomePage({ searchParams }: Props) {
   const sp = await searchParams;
-  const q = first(sp.q)?.trim() || undefined;
-  const typeParam = first(sp.type);
-  const type =
-    typeParam === "libro" || typeParam === "fanzine"
-      ? (typeParam as ItemType)
-      : undefined;
-  const categoryParam = first(sp.category);
-  const categoryId =
-    categoryParam && /^\d+$/.test(categoryParam) ? Number(categoryParam) : undefined;
+  const { filters, page } = parseCatalogParams(sp);
 
-  const [categories, results] = await Promise.all([
+  const [categories, result] = await Promise.all([
     listCategories(),
-    listItems({ q, type, categoryId }),
+    // los no disponibles quedan al final, después de todos los disponibles
+    listItemsPage({ ...filters, availableFirst: true }, page, PAGE_SIZE),
   ]);
-
-  const available = results.filter((item) => item.available).length;
+  const results = result.items;
 
   return (
     <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:py-8">
@@ -50,7 +41,7 @@ export default async function HomePage({ searchParams }: Props) {
           Catálogo de la biblioteca
         </h1>
         <p className="max-w-2xl text-sm text-muted-foreground sm:text-base">
-          Libros y fanzines del Centro Cultural Villa Alemana. La colección es de
+          Libros y fanzines del Centro Cultural Antu Newen. La colección es de
           lectura presencial: revisa la disponibilidad antes de tu visita.
         </p>
       </section>
@@ -59,11 +50,26 @@ export default async function HomePage({ searchParams }: Props) {
         <CatalogFilters categories={categories} />
       </Suspense>
 
+      {result.fuzzy ? (
+        <p
+          role="status"
+          className="mt-5 rounded-lg border border-amber-500/40 bg-amber-50 px-4 py-2.5 text-sm text-amber-950 dark:bg-amber-950/30 dark:text-amber-100"
+        >
+          No encontramos <strong>“{filters.q}”</strong> tal cual. Te mostramos los
+          resultados más parecidos; revisa si hay algún error de escritura.
+        </p>
+      ) : null}
+
       <div className="mt-5 flex items-baseline justify-between gap-3">
         <p className="text-sm text-muted-foreground">
-          <span className="font-medium text-foreground">{results.length}</span>{" "}
-          {results.length === 1 ? "ejemplar" : "ejemplares"}
-          {available > 0 ? ` · ${available} disponibles` : null}
+          <span className="font-medium text-foreground">{result.total}</span>{" "}
+          {result.total === 1 ? "ejemplar" : "ejemplares"}
+          {result.availableTotal > 0 && filters.available === undefined
+            ? ` · ${result.availableTotal} disponibles`
+            : null}
+          {result.pageCount > 1
+            ? ` · página ${result.page} de ${result.pageCount}`
+            : null}
         </p>
       </div>
 
@@ -84,6 +90,15 @@ export default async function HomePage({ searchParams }: Props) {
           ))}
         </div>
       )}
+
+      <div className="mt-8">
+        <PaginationNav
+          pathname="/"
+          searchParams={sp}
+          page={result.page}
+          pageCount={result.pageCount}
+        />
+      </div>
     </div>
   );
 }

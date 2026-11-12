@@ -1,0 +1,29 @@
+# Variante del Caddyfile para exponer el stack de producción con un túnel de
+# Cloudflare (pruebas). Cloudflare ya entrega HTTPS, así que Caddy escucha en
+# HTTP plano y solo recibe conexiones de cloudflared, que corre en este equipo.
+# Uso: ver la sección "Probar con una URL pública" del README.
+{
+	servers {
+		# cloudflared llega desde la red de Docker (rango privado): confiar en
+		# su X-Forwarded-For para que la app vea la IP real de cada visitante
+		# (los límites de intentos de login y de visitas son por IP).
+		trusted_proxies static private_ranges
+	}
+}
+
+:80 {
+	encode zstd gzip
+
+	handle /uploads/* {
+		root * /srv
+		header {
+			Cache-Control "public, max-age=31536000, immutable"
+			X-Content-Type-Options nosniff
+		}
+		file_server
+	}
+
+	handle {
+		reverse_proxy app:3000
+	}
+}
