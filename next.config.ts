@@ -40,6 +40,10 @@ const securityHeaders = [
     : [{ key: "Strict-Transport-Security", value: "max-age=31536000; includeSubDomains" }]),
 ];
 
+// 5 minutos frescas; hasta 1 hora más se puede servir la copia anterior
+// mientras se renueva. "durable" la comparte entre todos los nodos de la CDN.
+const PUBLIC_CDN_CACHE = "public, max-age=300, stale-while-revalidate=3600, durable";
+
 const nextConfig: NextConfig = {
   // standalone es para la imagen Docker; Netlify usa su propio adaptador
   output: serverless ? undefined : "standalone",
@@ -65,6 +69,15 @@ const nextConfig: NextConfig = {
       { source: "/:path*", headers: securityHeaders },
       // el panel nunca debe aparecer en buscadores (además del robots.txt)
       { source: "/admin/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] },
+      // Caché en la CDN de Netlify para las páginas públicas: la mayoría de
+      // las visitas se responde sin ejecutar funciones ni despertar la base.
+      // Un cambio hecho en el panel tarda hasta 5 minutos en verse aquí (luego
+      // se sirve la copia vieja una vez mientras se renueva en segundo plano).
+      // Fuera de Netlify esta cabecera se ignora.
+      ...["/", "/libro/:code", "/sitemap.xml", "/robots.txt"].map((source) => ({
+        source,
+        headers: [{ key: "Netlify-CDN-Cache-Control", value: PUBLIC_CDN_CACHE }],
+      })),
     ];
   },
 };

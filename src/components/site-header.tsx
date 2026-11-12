@@ -2,12 +2,14 @@ import { AtSign, Clock, LayoutDashboard, MapPin } from "lucide-react";
 import Link from "next/link";
 
 import { BrandLogo } from "@/components/brand-logo";
-import { getSession } from "@/lib/auth";
 import { SITE } from "@/lib/constants";
 
-export async function SiteHeader() {
-  const session = await getSession();
-
+/**
+ * Cabecera del catálogo público. No lee la sesión a propósito: así la misma
+ * página sirve para todos los visitantes y la CDN puede guardarla en caché
+ * (ver next.config.ts). Quien ya inició sesión entra directo al panel.
+ */
+export function SiteHeader() {
   return (
     <header className="border-b bg-background">
       <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:py-4">
@@ -26,13 +28,7 @@ export async function SiteHeader() {
           href="/admin"
           className="inline-flex shrink-0 items-center gap-1.5 text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
         >
-          {session ? (
-            <>
-              <LayoutDashboard className="size-4" aria-hidden /> Volver al panel
-            </>
-          ) : (
-            "Panel de gestión"
-          )}
+          <LayoutDashboard className="size-4" aria-hidden /> Panel de gestión
         </Link>
       </div>
     </header>
