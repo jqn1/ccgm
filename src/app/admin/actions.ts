@@ -73,8 +73,8 @@ const MAX_UPLOAD_BYTES = 12 * 1024 * 1024;
 // usuario (30 por hora) para frenar ataques repartidos entre muchas IPs. El
 // tope por usuario no aplica a navegadores donde ya se inició sesión antes
 // (cookie de dispositivo conocido), para que nadie pueda dejar afuera al admin.
-const loginFailuresByIp = new RateLimiter(5, 15 * 60 * 1000);
-const loginFailuresByUser = new RateLimiter(30, 60 * 60 * 1000);
+const loginFailuresByIp = new RateLimiter("login-ip", 5, 15 * 60 * 1000);
+const loginFailuresByUser = new RateLimiter("login-user", 30, 60 * 60 * 1000);
 
 function waitMessage(seconds: number): string {
   const minutes = Math.ceil(seconds / 60);
@@ -99,23 +99,23 @@ export async function loginAction(
   const userKey = parsed.data.user.trim().toLowerCase();
   const knownDevice = await isKnownDevice(userKey);
   const blocked = Math.max(
-    loginFailuresByIp.blockedFor(ip),
-    knownDevice ? 0 : loginFailuresByUser.blockedFor(userKey),
+    await loginFailuresByIp.blockedFor(ip),
+    knownDevice ? 0 : await loginFailuresByUser.blockedFor(userKey),
   );
   if (blocked > 0) {
     return { error: waitMessage(blocked) };
   }
 
   if (!(await checkCredentials(parsed.data.user, parsed.data.password))) {
-    loginFailuresByIp.hit(ip);
-    loginFailuresByUser.hit(userKey);
-    const nowBlocked = loginFailuresByIp.blockedFor(ip);
+    await loginFailuresByIp.hit(ip);
+    await loginFailuresByUser.hit(userKey);
+    const nowBlocked = await loginFailuresByIp.blockedFor(ip);
     return {
       error: nowBlocked > 0 ? waitMessage(nowBlocked) : "Usuario o contraseña incorrectos",
     };
   }
 
-  loginFailuresByIp.reset(ip);
+  await loginFailuresByIp.reset(ip);
   await createSession(parsed.data.user.trim());
   await rememberDevice(userKey);
 

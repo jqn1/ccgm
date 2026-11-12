@@ -1,10 +1,10 @@
 import "server-only";
 
 import { randomBytes } from "node:crypto";
-import { mkdir, unlink, writeFile } from "node:fs/promises";
-import path from "node:path";
 
 import sharp from "sharp";
+
+import { putCover, removeCover } from "./cover-store";
 
 // Cada portada se procesa una sola vez: la caché de libvips no sirve y ocupa
 // RAM. Un hilo basta (la VM tiene una fracción de CPU) y acota la memoria
@@ -46,19 +46,6 @@ export function isAllowedCoverUrl(raw: string): boolean {
   return ALLOWED_COVER_HOSTS.some((allowed) => host === allowed || host.endsWith(`.${allowed}`));
 }
 
-export function uploadsDir(): string {
-  return path.resolve(
-    /* turbopackIgnore: true */ process.cwd(),
-    process.env.UPLOAD_DIR ?? "./data/uploads",
-  );
-}
-
-async function ensureUploadsDir(): Promise<string> {
-  const dir = uploadsDir();
-  await mkdir(dir, { recursive: true });
-  return dir;
-}
-
 async function processImage(input: Buffer): Promise<Buffer> {
   return sharp(input)
     .rotate() // respeta la orientación EXIF de fotos de celular
@@ -68,12 +55,8 @@ async function processImage(input: Buffer): Promise<Buffer> {
 }
 
 async function saveBuffer(input: Buffer): Promise<string> {
-  const dir = await ensureUploadsDir();
   const name = `cover-${Date.now()}-${randomBytes(4).toString("hex")}.webp`;
-  await writeFile(
-    path.join(/* turbopackIgnore: true */ dir, name),
-    await processImage(input),
-  );
+  await putCover(name, await processImage(input));
   return name;
 }
 
@@ -139,10 +122,5 @@ export async function downloadAndSaveCover(url: string): Promise<string | null> 
 
 export async function deleteCoverFile(coverPath: string | null): Promise<void> {
   if (!coverPath) return;
-  const safeName = path.basename(coverPath);
-  try {
-    await unlink(path.join(/* turbopackIgnore: true */ uploadsDir(), safeName));
-  } catch {
-    // si no existe, no pasa nada
-  }
+  await removeCover(coverPath);
 }

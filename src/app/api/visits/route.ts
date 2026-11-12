@@ -3,11 +3,11 @@ import { clientIp, RateLimiter } from "@/lib/rate-limit";
 
 // Una visita por IP cada 30 minutos: el contador mide personas, no recargas,
 // y nadie puede inflar la métrica del panel con un script.
-const visitsByIp = new RateLimiter(1, 30 * 60 * 1000);
+const visitsByIp = new RateLimiter("visit", 1, 30 * 60 * 1000);
 
 export async function POST(request: Request) {
   try {
-    if (!visitsByIp.hit(await clientIp())) {
+    if (!(await visitsByIp.hit(await clientIp()))) {
       return Response.json({ ok: true });
     }
     const body = await request.json();

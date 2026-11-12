@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import {
   boolean,
+  customType,
   index,
   integer,
   pgEnum,
@@ -77,6 +78,36 @@ export const sessions = pgTable("sessions", {
     .notNull()
     .defaultNow(),
   expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+});
+
+const bytea = customType<{ data: Buffer; driverData: Buffer }>({
+  dataType: () => "bytea",
+});
+
+/**
+ * Portadas guardadas en la base (COVER_STORAGE=db, el modo de Netlify y otros
+ * hostings sin disco persistente). Son WebP de ~40 KB: en 1 GB caben más de
+ * 20.000, y los respaldos de la base las incluyen. En una VM con disco se
+ * usa la carpeta data/uploads (COVER_STORAGE=fs, el valor por defecto).
+ */
+export const covers = pgTable("covers", {
+  name: text("name").primaryKey(),
+  data: bytea("data").notNull(),
+  contentType: text("content_type").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+});
+
+/**
+ * Contadores de los límites de intentos (login, visitas, búsqueda ISBN). En la
+ * base y no en memoria para que valgan aunque la app corra en varias
+ * instancias a la vez (funciones serverless).
+ */
+export const rateLimits = pgTable("rate_limits", {
+  key: text("key").primaryKey(),
+  count: integer("count").notNull(),
+  resetAt: timestamp("reset_at", { withTimezone: true }).notNull(),
 });
 
 export type Category = typeof categories.$inferSelect;

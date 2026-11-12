@@ -1,17 +1,19 @@
 import { NextResponse, type NextRequest } from "next/server";
 
-import { SESSION_COOKIE, verifySessionToken } from "@/lib/session";
+import { SESSION_COOKIE } from "@/lib/cookie-names";
 
 /**
  * En Next.js 16 el antiguo `middleware` se llama `proxy`.
- * Chequeo optimista de sesión; la verificación completa vive en el
- * layout del panel y en cada Server Action.
+ *
+ * Solo es un atajo: redirige al login si no hay cookie de sesión. No valida
+ * la firma ni consulta la base, porque en Netlify corre en el edge (sin
+ * node:crypto ni conexión a Postgres). La verificación real está en el
+ * layout del panel, en cada Server Action y en cada ruta /api protegida
+ * (requireSession), así que una cookie falsa no da acceso a nada.
  */
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
-  const session = verifySessionToken(
-    request.cookies.get(SESSION_COOKIE)?.value,
-  );
+  const session = request.cookies.has(SESSION_COOKIE);
 
   if (pathname.startsWith("/api/export") || pathname.startsWith("/api/isbn")) {
     if (!session) {

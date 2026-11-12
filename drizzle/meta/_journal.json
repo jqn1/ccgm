@@ -36,6 +36,13 @@
       "when": 1794437538267,
       "tag": "0004_codigos_ccan",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1794441967237,
+      "tag": "0005_portadas_y_limites_en_base",
+      "breakpoints": true
     }
   ]
 }

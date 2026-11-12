@@ -47,6 +47,10 @@ import { shrinkImage } from "@/lib/resize-image";
 import type { Category } from "@/lib/schema";
 
 const MAX_UPLOAD_BYTES = 12 * 1024 * 1024;
+// Lo que se envía al servidor: en hostings serverless (Netlify) cada petición
+// admite hasta ~6 MB. Las fotos se reducen antes en el navegador, así que solo
+// un archivo que el navegador no pudo procesar llega a pasarse de esto.
+const MAX_SEND_BYTES = 5.5 * 1024 * 1024;
 
 type Duplicate = { id: number; locationCode: string; title: string };
 
@@ -207,8 +211,15 @@ export function ItemForm({
         toast.error("La imagen es muy grande (máximo 12 MB)");
         return;
       }
+      const toSend = await shrinkImage(file);
+      if (toSend.size > MAX_SEND_BYTES) {
+        toast.error(
+          "No se pudo reducir esta imagen (formato no compatible). Prueba con una foto en JPG o PNG.",
+        );
+        return;
+      }
       const formData = new FormData();
-      formData.append("file", await shrinkImage(file));
+      formData.append("file", toSend);
       const res = await uploadCoverAction(formData);
       if (res.ok) {
         setField("coverPath", res.data!.path);

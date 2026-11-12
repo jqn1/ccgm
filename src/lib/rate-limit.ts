@@ -1,71 +1,76 @@
 import "server-only";
 
+import { eq, lt, sql } from "drizzle-orm";
 import { headers } from "next/headers";
 
+import { db } from "./db";
+import { rateLimits } from "./schema";
+
 /**
- * Límite de peticiones en memoria (ventana fija). Suficiente para una sola
- * instancia de la app, que es como se despliega (docker-compose.prod.yml).
- * Si algún día hay varias réplicas, habría que moverlo a la base de datos.
+ * Límite de peticiones con ventana fija, guardado en la tabla rate_limits.
+ * Vive en la base (no en memoria) para que funcione igual con una sola VM o
+ * con varias instancias serverless a la vez: todas ven el mismo contador.
  */
-type Bucket = { count: number; resetAt: number };
-
-const MAX_KEYS = 10_000;
-
 export class RateLimiter {
-  private buckets = new Map<string, Bucket>();
-
   constructor(
+    /** prefijo de las claves, para que distintos límites no se mezclen */
+    private readonly name: string,
     private readonly limit: number,
     private readonly windowMs: number,
   ) {}
 
-  private bucket(key: string, now: number): Bucket {
-    let bucket = this.buckets.get(key);
-    if (!bucket || bucket.resetAt <= now) {
-      if (this.buckets.size >= MAX_KEYS) this.prune(now);
-      bucket = { count: 0, resetAt: now + this.windowMs };
-      this.buckets.set(key, bucket);
-    }
-    return bucket;
-  }
-
-  private prune(now: number) {
-    for (const [key, bucket] of this.buckets) {
-      if (bucket.resetAt <= now) this.buckets.delete(key);
-    }
-    // si todas siguen vigentes (ataque con muchas IPs), descarta las más antiguas
-    while (this.buckets.size >= MAX_KEYS) {
-      const oldest = this.buckets.keys().next().value;
-      if (oldest === undefined) break;
-      this.buckets.delete(oldest);
-    }
+  private key(key: string): string {
+    return `${this.name}:${key}`;
   }
 
   /** ¿Está bloqueada la clave? No suma intento. Devuelve los segundos que faltan. */
-  blockedFor(key: string, now = Date.now()): number {
-    const bucket = this.buckets.get(key);
-    if (!bucket || bucket.resetAt <= now || bucket.count < this.limit) return 0;
-    return Math.ceil((bucket.resetAt - now) / 1000);
+  async blockedFor(key: string): Promise<number> {
+    const [row] = await db
+      .select({ count: rateLimits.count, resetAt: rateLimits.resetAt })
+      .from(rateLimits)
+      .where(eq(rateLimits.key, this.key(key)))
+      .limit(1);
+    const now = Date.now();
+    if (!row || row.resetAt.getTime() <= now || row.count < this.limit) return 0;
+    return Math.ceil((row.resetAt.getTime() - now) / 1000);
   }
 
-  /** Suma un intento. Devuelve false si ya se pasó del límite. */
-  hit(key: string, now = Date.now()): boolean {
-    const bucket = this.bucket(key, now);
-    bucket.count += 1;
-    return bucket.count <= this.limit;
+  /** Suma un intento (de forma atómica). Devuelve false si ya se pasó del límite. */
+  async hit(key: string): Promise<boolean> {
+    const windowSql = sql`now() + ${`${this.windowMs} milliseconds`}::interval`;
+    const expired = sql`${rateLimits.resetAt} <= now()`;
+    const [row] = await db
+      .insert(rateLimits)
+      .values({ key: this.key(key), count: 1, resetAt: sql`${windowSql}` as unknown as Date })
+      .onConflictDoUpdate({
+        target: rateLimits.key,
+        set: {
+          count: sql`case when ${expired} then 1 else ${rateLimits.count} + 1 end`,
+          resetAt: sql`case when ${expired} then ${windowSql} else ${rateLimits.resetAt} end`,
+        },
+      })
+      .returning({ count: rateLimits.count });
+
+    // de vez en cuando, borra contadores vencidos para que la tabla no crezca
+    if (Math.random() < 0.01) {
+      await db.delete(rateLimits).where(lt(rateLimits.resetAt, sql`now() - interval '1 day'`));
+    }
+
+    return row.count <= this.limit;
   }
 
-  reset(key: string) {
-    this.buckets.delete(key);
+  async reset(key: string): Promise<void> {
+    await db.delete(rateLimits).where(eq(rateLimits.key, this.key(key)));
   }
 }
 
 /**
- * IP del cliente. En producción Caddy es el único que habla con la app y
- * reemplaza X-Forwarded-For con la IP real, así que el primer valor es fiable.
+ * IP del cliente. Detrás de Caddy (VM) o de la CDN de Netlify, el primer
+ * valor de X-Forwarded-For es la IP real del visitante; Netlify además la
+ * envía en x-nf-client-connection-ip.
  */
 export async function clientIp(): Promise<string> {
   const h = await headers();
   const forwarded = h.get("x-forwarded-for")?.split(",")[0]?.trim();
-  return forwarded || h.get("x-real-ip") || "local";
+  return h.get("x-nf-client-connection-ip") || forwarded || h.get("x-real-ip") || "local";
 }

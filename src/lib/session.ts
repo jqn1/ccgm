@@ -12,7 +12,7 @@ import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
  * también desde proxy.ts como chequeo optimista.
  */
 
-export const SESSION_COOKIE = "ccan_session";
+export { DEVICE_COOKIE, SESSION_COOKIE } from "./cookie-names";
 export const SESSION_TTL_SECONDS = 60 * 60 * 12; // 12 horas: una jornada
 
 function getSecret(): string {
@@ -46,7 +46,6 @@ export function createSessionToken(
  * Token de "dispositivo conocido" (ver rememberDevice en auth.ts). Se firma con
  * un prefijo distinto para que no sirva como token de sesión ni al revés.
  */
-export const DEVICE_COOKIE = "ccan_device";
 export const DEVICE_TTL_SECONDS = 60 * 60 * 24 * 180; // 6 meses
 
 export function createDeviceToken(user: string, ttlSeconds = DEVICE_TTL_SECONDS): string {

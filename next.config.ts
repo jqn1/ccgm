@@ -2,6 +2,11 @@ import type { NextConfig } from "next";
 
 const isDev = process.env.NODE_ENV === "development";
 
+// Netlify define NETLIFY=true al compilar. Ahí no hay disco persistente y
+// corren varias instancias: portadas en la base y caché en memoria apagada
+// (ver src/lib/runtime.ts). SERVERLESS=1 fuerza lo mismo en otro hosting.
+const serverless = process.env.NETLIFY === "true" || process.env.SERVERLESS === "1";
+
 /**
  * CSP sin nonces (todas las páginas son dinámicas, pero así no hay que tocar
  * el layout). 'wasm-unsafe-eval' lo necesita el lector de códigos (ZXing-WASM)
@@ -36,7 +41,11 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
-  output: "standalone",
+  // standalone es para la imagen Docker; Netlify usa su propio adaptador
+  output: serverless ? undefined : "standalone",
+  env: {
+    CCAN_SERVERLESS: serverless ? "1" : "0",
+  },
   poweredByHeader: false,
   // En producción comprime Caddy (Caddyfile); que Node lo haga también solo
   // gasta CPU de la VM. En desarrollo no importa.

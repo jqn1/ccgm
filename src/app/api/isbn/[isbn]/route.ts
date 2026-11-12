@@ -9,7 +9,7 @@ type Props = {
 
 // Solo el equipo usa el autocompletado: evita que terceros agoten la cuota
 // de Google Books. Con sesión, igual se limita por si una pestaña se desboca.
-const lookupsByIp = new RateLimiter(60, 60 * 1000);
+const lookupsByIp = new RateLimiter("isbn", 60, 60 * 1000);
 
 export async function GET(_request: Request, { params }: Props) {
   try {
@@ -18,7 +18,7 @@ export async function GET(_request: Request, { params }: Props) {
     return Response.json({ error: "No autorizado" }, { status: 401 });
   }
 
-  if (!lookupsByIp.hit(await clientIp())) {
+  if (!(await lookupsByIp.hit(await clientIp()))) {
     return Response.json(
       { error: "Demasiadas búsquedas seguidas. Espera un minuto." },
       { status: 429 },

@@ -1,5 +1,7 @@
 import "server-only";
 
+import { SERVERLESS } from "./runtime";
+
 /**
  * Caché en memoria para las consultas del catálogo.
  *
@@ -11,8 +13,9 @@ import "server-only";
  *   misma búsqueda, se hace una sola consulta y las 50 esperan esa.
  * - Vive en globalThis para que páginas y Server Actions (que pueden quedar en
  *   bundles distintos) compartan la misma instancia.
- * - Sirve para una instancia de la app, que es como se despliega. Con varias
- *   réplicas habría que pasar a Redis o similar.
+ * - Sirve para una instancia de la app (VM). En serverless (Netlify) hay
+ *   varias instancias y una edición no limpiaría la caché de las demás, así
+ *   que ahí se desactiva: con los índices, consultar la base cuesta pocos ms.
  */
 
 type Entry = { value: Promise<unknown>; expires: number };
@@ -24,6 +27,8 @@ const globalCache = globalThis as unknown as { __ccanQueryCache?: Map<string, En
 const store = (globalCache.__ccanQueryCache ??= new Map<string, Entry>());
 
 export function cachedQuery<T>(key: string, load: () => Promise<T>): Promise<T> {
+  if (SERVERLESS) return load();
+
   const now = Date.now();
   const hit = store.get(key);
   if (hit && hit.expires > now) {

@@ -99,6 +99,63 @@ scripts/                 # seed, hash de contraseña, copia WASM, backup
 data/uploads/            # portadas (ignoradas por git)
 ```
 
+## Deploy en Netlify + Neon (costo $0)
+
+Opción sin servidor propio: Netlify (plan gratuito) corre la app y Neon
+(plan gratuito, 1 GB) guarda la base y las portadas. Al compilar en Netlify
+la app se configura sola para ese entorno (`src/lib/runtime.ts`): portadas
+en la tabla `covers`, caché en memoria apagada y límites de intentos en la
+tabla `rate_limits`.
+
+**1. Base de datos en Neon**
+
+1. Crear una cuenta en [neon.com](https://neon.com) y un proyecto con
+   PostgreSQL 16 o superior, región **AWS US East 2 (Ohio)** (la misma que
+   las funciones de Netlify por defecto).
+2. En *Connect*, copiar dos cadenas de conexión:
+   - con **Connection pooling** activado (el host termina en `-pooler`) → `DATABASE_URL`
+   - sin pooling (directa) → `DATABASE_URL_UNPOOLED`
+
+**2. Sitio en Netlify**
+
+1. En [app.netlify.com](https://app.netlify.com): *Add new project → Import an
+   existing project* → GitHub → este repositorio, rama a publicar.
+2. Netlify detecta Next.js y lee `netlify.toml` (no hay que tocar el comando
+   de build).
+3. En *Site configuration → Environment variables* agregar, con alcance
+   **Builds** y **Functions**:
+
+   | Variable | Valor |
+   |---|---|
+   | `DATABASE_URL` | cadena de Neon con pooler |
+   | `DATABASE_URL_UNPOOLED` | cadena directa de Neon |
+   | `ADMIN_USER` | usuario del panel |
+   | `ADMIN_PASSWORD_HASH` | `pnpm tsx scripts/hash-password.ts "clave-nueva"` |
+   | `SESSION_SECRET` | `openssl rand -hex 32` |
+   | `SITE_URL` (opcional) | `https://<sitio>.netlify.app` o el dominio propio |
+
+4. *Deploy*. El build aplica las migraciones en Neon y publica el sitio en
+   `https://<sitio>.netlify.app`.
+
+**3. Datos de ejemplo (opcional)**, desde este PC, contra Neon:
+
+```bash
+COVER_STORAGE=db DATABASE_URL="<cadena directa de Neon>" pnpm db:seed
+```
+
+Notas:
+
+- Las portadas se guardan en la base (~40 KB cada una) y la CDN de Netlify
+  las cachea: la base casi no se consulta por imágenes.
+- Las fotos se reducen en el navegador antes de subirlas; Netlify acepta
+  hasta ~6 MB por petición.
+- Respaldo: los botones *Exportar CSV/JSON* del panel, o un `pg_dump` con la
+  cadena directa de Neon (incluye las portadas). Neon además permite
+  restaurar la base a un momento anterior reciente.
+- El plan gratuito de Netlify tiene 300 créditos al mes; si se agotan, el
+  sitio se pausa hasta el mes siguiente. Para un catálogo de biblioteca
+  sobra, pero conviene revisar el uso en *Usage & billing* las primeras semanas.
+
 ## Deploy (Docker + Caddy en Oracle Cloud)
 
 Requisitos: una VM en Oracle Cloud Always Free (Ubuntu), puertos 80 y 443

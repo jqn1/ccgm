@@ -1,12 +1,12 @@
 import { existsSync } from "node:fs";
-import { mkdir } from "node:fs/promises";
+import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 import sharp from "sharp";
 
-import { categories, items, visits } from "../src/lib/schema";
+import { categories, covers, items, visits } from "../src/lib/schema";
 
 if (existsSync(".env.local")) {
   process.loadEnvFile(".env.local");
@@ -17,6 +17,22 @@ const skipRealCovers = process.argv.includes("--no-covers");
 const connectionString =
   process.env.DATABASE_URL ?? "postgres://ccan:ccan@localhost:5432/ccan";
 const uploadsDir = path.resolve(process.cwd(), process.env.UPLOAD_DIR ?? "./data/uploads");
+// Igual que la app (src/lib/runtime.ts): "db" guarda las portadas en la tabla
+// covers (Netlify y otros hostings sin disco); por defecto, en data/uploads.
+const coverStorage = process.env.COVER_STORAGE === "db" ? "db" : "fs";
+let coverDb: ReturnType<typeof drizzle> | null = null;
+
+async function saveCover(name: string, data: Buffer): Promise<void> {
+  if (coverStorage === "db") {
+    if (!coverDb) throw new Error("La base no está lista para guardar portadas");
+    await coverDb
+      .insert(covers)
+      .values({ name, data, contentType: "image/webp" })
+      .onConflictDoUpdate({ target: covers.name, set: { data, contentType: "image/webp" } });
+    return;
+  }
+  await writeFile(path.join(uploadsDir, name), data);
+}
 
 // Categorías iniciales acordadas con el centro cultural. Se pueden crear,
 // renombrar, reordenar y eliminar desde el panel (Categorías).
@@ -239,7 +255,8 @@ async function downloadCover(coverId: number, coverName: string): Promise<boolea
         .rotate()
         .resize(720, 1080, { fit: "inside", withoutEnlargement: true })
         .webp({ quality: 86 })
-        .toFile(path.join(uploadsDir, coverName));
+        .toBuffer()
+        .then((data) => saveCover(coverName, data));
       return true;
     } catch {
       // probamos con el siguiente tamaño
@@ -282,14 +299,16 @@ async function fetchRealCover(item: SeedItem, coverName: string): Promise<boolea
 async function main() {
   const client = postgres(connectionString, { max: 1 });
   const db = drizzle(client);
+  coverDb = db;
 
-  await mkdir(uploadsDir, { recursive: true });
+  if (coverStorage === "fs") await mkdir(uploadsDir, { recursive: true });
 
   if (reset) {
     // los ejemplares se borran antes: la FK impide borrar categorías en uso
     await db.delete(items);
     await db.delete(visits);
     await db.delete(categories);
+    if (coverStorage === "db") await db.delete(covers);
     console.log("Datos anteriores eliminados (--reset).");
   }
 
@@ -326,9 +345,10 @@ async function main() {
       }
 
       if (!hasRealCover) {
-        await sharp(Buffer.from(coverSvg(item, index)))
-          .webp({ quality: 86 })
-          .toFile(path.join(uploadsDir, coverName));
+        await saveCover(
+          coverName,
+          await sharp(Buffer.from(coverSvg(item, index))).webp({ quality: 86 }).toBuffer(),
+        );
       }
 
       const locationCode =
