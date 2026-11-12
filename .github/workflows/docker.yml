@@ -3,13 +3,14 @@
 #
 # Imagen: ghcr.io/<dueño>/<repo>:latest (rama main) y :<sha corto>.
 # Multi-arquitectura: amd64 (VM.Standard.E2.1.Micro) y arm64 (Ampere A1).
+#
+# Solo se ejecuta a mano (Actions → Imagen Docker → Run workflow): producción
+# corre en Netlify, y compilar para dos arquitecturas en cada push gastaría
+# los minutos gratuitos de GitHub Actions del repositorio privado. Para probar
+# con Docker en el PC no hace falta: docker compose construye la imagen local.
 name: Imagen Docker
 
 on:
-  push:
-    branches: [main]
-    paths-ignore:
-      - "**.md"
   workflow_dispatch:
 
 concurrency:
