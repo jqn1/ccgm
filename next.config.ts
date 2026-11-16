@@ -73,11 +73,20 @@ const nextConfig: NextConfig = {
       // las visitas se responde sin ejecutar funciones ni despertar la base.
       // Un cambio hecho en el panel tarda hasta 5 minutos en verse aquí (luego
       // se sirve la copia vieja una vez mientras se renueva en segundo plano).
-      // Fuera de Netlify esta cabecera se ignora.
+      // Fuera de Netlify estas cabeceras se ignoran.
       ...["/", "/libro/:code", "/sitemap.xml", "/robots.txt"].map((source) => ({
         source,
         headers: [{ key: "Netlify-CDN-Cache-Control", value: PUBLIC_CDN_CACHE }],
       })),
+      // Indispensable en el catálogo: por defecto la CDN de Netlify arma la
+      // clave de caché sin los parámetros, y /?pagina=3 o /?q=neruda devolvían
+      // la copia guardada de "/" (la paginación y la búsqueda no funcionaban).
+      // Solo los parámetros que usa el catálogo (src/lib/catalog-params.ts),
+      // para que enlaces con utm_… u otros no multipliquen las copias.
+      {
+        source: "/",
+        headers: [{ key: "Netlify-Vary", value: "query=q|type|category|disponible|orden|pagina" }],
+      },
     ];
   },
 };
