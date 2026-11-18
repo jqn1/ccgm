@@ -113,7 +113,10 @@ export function AdminShell({
 }) {
   return (
     <div className="min-h-svh md:grid md:grid-cols-[230px_1fr]">
-      <aside className="hidden border-r bg-muted/30 p-4 md:flex md:flex-col">
+      {/* Fija a la pantalla: "Ver catálogo público" y "Cerrar sesión" siempre a
+          la vista aunque la página sea larga. Si la ventana es muy baja, la
+          barra se desplaza por sí sola. */}
+      <aside className="hidden border-r bg-muted/30 p-4 md:sticky md:top-0 md:flex md:h-svh md:flex-col md:overflow-y-auto">
         <Link href="/admin" className="mb-6 flex items-center gap-2.5 px-2">
           <BrandLogo className="h-9" />
           <div className="min-w-0">
@@ -136,14 +139,15 @@ export function AdminShell({
                   <Menu className="size-4" aria-hidden />
                 </Button>
               </SheetTrigger>
-              <SheetContent side="left" className="w-72 p-4">
+              {/* En celular acostado el menú puede no caber: se desplaza. */}
+              <SheetContent side="left" className="w-72 overflow-y-auto p-4">
                 <SheetHeader className="mb-4 p-0">
                   <SheetTitle className="flex items-center gap-2.5 text-left">
                     <BrandLogo className="h-8" /> Biblioteca CCAN
                   </SheetTitle>
                 </SheetHeader>
                 <NavLinks />
-                <div className="mt-6">
+                <div className="mt-auto pt-6">
                   <UserFooter user={user} />
                 </div>
               </SheetContent>
