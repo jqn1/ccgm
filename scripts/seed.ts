@@ -57,85 +57,105 @@ type SeedItem = {
   type: "libro" | "fanzine";
 };
 
+// 50 libros y 25 fanzines (2 libros por cada fanzine), repartidos entre las
+// 10 categorías para que todos los filtros del catálogo tengan ejemplares.
 const BOOKS: SeedItem[] = [
+  // Narrativa (10)
   { title: "Cien años de soledad", authors: "García Márquez, Gabriel", category: "Narrativa", year: 1967, type: "libro" },
   { title: "Rayuela", authors: "Cortázar, Julio", category: "Narrativa", year: 1963, type: "libro" },
-  { title: "La casa de los espíritus", authors: "Allende, Isabel", category: "Narrativa", year: 1982, type: "libro" },
   { title: "Pedro Páramo", authors: "Rulfo, Juan", category: "Narrativa", year: 1955, type: "libro" },
   { title: "Ficciones", authors: "Borges, Jorge Luis", category: "Narrativa", year: 1944, type: "libro" },
-  { title: "El Aleph", authors: "Borges, Jorge Luis", category: "Narrativa", year: 1949, type: "libro" },
+  { title: "El túnel", authors: "Sábato, Ernesto", category: "Narrativa", year: 1948, type: "libro" },
+  { title: "La tregua", authors: "Benedetti, Mario", category: "Narrativa", year: 1960, type: "libro" },
+  { title: "Aura", authors: "Fuentes, Carlos", category: "Narrativa", year: 1962, type: "libro" },
+  { title: "La ciudad y los perros", authors: "Vargas Llosa, Mario", category: "Narrativa", year: 1963, type: "libro" },
+  { title: "El obsceno pájaro de la noche", authors: "Donoso, José", category: "Narrativa", year: 1970, type: "libro" },
+  { title: "1984", authors: "Orwell, George", category: "Narrativa", year: 1949, type: "libro" },
+  // Poesía (8)
   { title: "Veinte poemas de amor y una canción desesperada", authors: "Neruda, Pablo", category: "Poesía", year: 1924, type: "libro" },
-  { title: "Residencia en la tierra", authors: "Neruda, Pablo", category: "Poesía", year: 1933, type: "libro" },
   { title: "Canto general", authors: "Neruda, Pablo", category: "Poesía", year: 1950, type: "libro" },
   { title: "Altazor", authors: "Huidobro, Vicente", category: "Poesía", year: 1931, type: "libro" },
-  { title: "Poema de Chile", authors: "Mistral, Gabriela", category: "Poesía", year: 1967, type: "libro" },
   { title: "Desolación", authors: "Mistral, Gabriela", category: "Poesía", year: 1922, type: "libro" },
-  { title: "La amortajada", authors: "Bombal, María Luisa", category: "Feminismos", year: 1938, type: "libro" },
-  { title: "El obsceno pájaro de la noche", authors: "Donoso, José", category: "Narrativa", year: 1970, type: "libro" },
-  { title: "Casa de campo", authors: "Donoso, José", category: "Narrativa", year: 1978, type: "libro" },
-  { title: "Coronación", authors: "Donoso, José", category: "Narrativa", year: 1957, type: "libro" },
-  { title: "La vida exagerada de Martín Romaña", authors: "Bryce Echenique, Alfredo", category: "Narrativa", year: 1981, type: "libro" },
-  { title: "La ciudad y los perros", authors: "Vargas Llosa, Mario", category: "Narrativa", year: 1963, type: "libro" },
-  { title: "Conversación en La Catedral", authors: "Vargas Llosa, Mario", category: "Narrativa", year: 1969, type: "libro" },
-  { title: "La fiesta del Chivo", authors: "Vargas Llosa, Mario", category: "Narrativa", year: 2000, type: "libro" },
-  { title: "El amor en los tiempos del cólera", authors: "García Márquez, Gabriel", category: "Narrativa", year: 1985, type: "libro" },
-  { title: "Crónica de una muerte anunciada", authors: "García Márquez, Gabriel", category: "Narrativa", year: 1981, type: "libro" },
-  { title: "Bestiario", authors: "Cortázar, Julio", category: "Narrativa", year: 1951, type: "libro" },
-  { title: "Las armas secretas", authors: "Cortázar, Julio", category: "Narrativa", year: 1959, type: "libro" },
-  { title: "La tregua", authors: "Benedetti, Mario", category: "Narrativa", year: 1960, type: "libro" },
-  { title: "El túnel", authors: "Sábato, Ernesto", category: "Narrativa", year: 1948, type: "libro" },
-  { title: "Sobre héroes y tumbas", authors: "Sábato, Ernesto", category: "Narrativa", year: 1961, type: "libro" },
-  { title: "La invención de Morel", authors: "Bioy Casares, Adolfo", category: "Narrativa", year: 1940, type: "libro" },
-  { title: "El Eternauta", authors: "Oesterheld, Héctor Germán", category: "Narrativa", year: 1957, type: "libro" },
-  { title: "Martín Fierro", authors: "Hernández, José", category: "Poesía", year: 1872, type: "libro" },
-  { title: "Facundo", authors: "Sarmiento, Domingo Faustino", category: "Historia", year: 1845, type: "libro" },
-  { title: "Nuestra América", authors: "Martí, José", category: "Historia", year: 1891, type: "libro" },
-  { title: "Los ríos profundos", authors: "Arguedas, José María", category: "Pueblos ancestrales", year: 1958, type: "libro" },
-  { title: "Hombres de maíz", authors: "Asturias, Miguel Ángel", category: "Pueblos ancestrales", year: 1949, type: "libro" },
-  { title: "El reino de este mundo", authors: "Carpentier, Alejo", category: "Afrodescendientes", year: 1949, type: "libro" },
-  { title: "Paradiso", authors: "Lezama Lima, José", category: "LGBTQ+", year: 1966, type: "libro" },
-  { title: "Aura", authors: "Fuentes, Carlos", category: "Narrativa", year: 1962, type: "libro" },
-  { title: "La muerte de Artemio Cruz", authors: "Fuentes, Carlos", category: "Narrativa", year: 1962, type: "libro" },
-  { title: "El laberinto de la soledad", authors: "Paz, Octavio", category: "Historia", year: 1950, type: "libro" },
-  { title: "Libertad bajo palabra", authors: "Paz, Octavio", category: "Poesía", year: 1949, type: "libro" },
+  { title: "Poema de Chile", authors: "Mistral, Gabriela", category: "Poesía", year: 1967, type: "libro" },
   { title: "Árbol de Diana", authors: "Pizarnik, Alejandra", category: "Poesía", year: 1962, type: "libro" },
-  { title: "La condesa sangrienta", authors: "Pizarnik, Alejandra", category: "Poesía", year: 1971, type: "libro" },
+  { title: "Martín Fierro", authors: "Hernández, José", category: "Poesía", year: 1872, type: "libro" },
+  { title: "Libertad bajo palabra", authors: "Paz, Octavio", category: "Poesía", year: 1949, type: "libro" },
+  // Infancias (5)
   { title: "El Principito", authors: "Saint-Exupéry, Antoine de", category: "Infancias", year: 1943, type: "libro" },
   { title: "La historia sin fin", authors: "Ende, Michael", category: "Infancias", year: 1979, type: "libro" },
-  { title: "El señor de los anillos", authors: "Tolkien, J. R. R.", category: "Narrativa", year: 1954, type: "libro" },
-  { title: "Crónicas marcianas", authors: "Bradbury, Ray", category: "Narrativa", year: 1950, type: "libro" },
-  { title: "1984", authors: "Orwell, George", category: "Narrativa", year: 1949, type: "libro" },
-  { title: "Rebelión en la granja", authors: "Orwell, George", category: "Narrativa", year: 1945, type: "libro" },
-  { title: "Dune", authors: "Herbert, Frank", category: "Narrativa", year: 1965, type: "libro" },
-  { title: "La ciudad y las estrellas", authors: "Clarke, Arthur C.", category: "Narrativa", year: 1956, type: "libro" },
+  { title: "Papelucho", authors: "Paz, Marcela", category: "Infancias", year: 1947, type: "libro" },
+  { title: "Cuentos de la selva", authors: "Quiroga, Horacio", category: "Infancias", year: 1918, type: "libro" },
+  { title: "Ternura", authors: "Mistral, Gabriela", category: "Infancias", year: 1924, type: "libro" },
+  // Historia (5)
+  { title: "Facundo", authors: "Sarmiento, Domingo Faustino", category: "Historia", year: 1845, type: "libro" },
+  { title: "Nuestra América", authors: "Martí, José", category: "Historia", year: 1891, type: "libro" },
+  { title: "El laberinto de la soledad", authors: "Paz, Octavio", category: "Historia", year: 1950, type: "libro" },
+  { title: "Las venas abiertas de América Latina", authors: "Galeano, Eduardo", category: "Historia", year: 1971, type: "libro" },
+  { title: "Memoria del fuego", authors: "Galeano, Eduardo", category: "Historia", year: 1982, type: "libro" },
+  // Medio Ambiente (4)
+  { title: "Primavera silenciosa", authors: "Carson, Rachel", category: "Medio Ambiente", year: 1962, type: "libro" },
+  { title: "Un viejo que leía novelas de amor", authors: "Sepúlveda, Luis", category: "Medio Ambiente", year: 1989, type: "libro" },
+  { title: "Historia de una gaviota y del gato que le enseñó a volar", authors: "Sepúlveda, Luis", category: "Medio Ambiente", year: 1996, type: "libro" },
+  { title: "Walden", authors: "Thoreau, Henry David", category: "Medio Ambiente", year: 1854, type: "libro" },
+  // Pueblos ancestrales (5)
+  { title: "Los ríos profundos", authors: "Arguedas, José María", category: "Pueblos ancestrales", year: 1958, type: "libro" },
+  { title: "Hombres de maíz", authors: "Asturias, Miguel Ángel", category: "Pueblos ancestrales", year: 1949, type: "libro" },
+  { title: "Popol Vuh", authors: "Anónimo", category: "Pueblos ancestrales", type: "libro" },
+  { title: "La Araucana", authors: "Ercilla, Alonso de", category: "Pueblos ancestrales", year: 1569, type: "libro" },
+  { title: "Me llamo Rigoberta Menchú y así me nació la conciencia", authors: "Burgos, Elizabeth; Menchú, Rigoberta", category: "Pueblos ancestrales", year: 1983, type: "libro" },
+  // Afrodescendientes (4)
+  { title: "El reino de este mundo", authors: "Carpentier, Alejo", category: "Afrodescendientes", year: 1949, type: "libro" },
+  { title: "Biografía de un cimarrón", authors: "Barnet, Miguel", category: "Afrodescendientes", year: 1966, type: "libro" },
+  { title: "Changó, el gran putas", authors: "Zapata Olivella, Manuel", category: "Afrodescendientes", year: 1983, type: "libro" },
+  { title: "Sóngoro cosongo", authors: "Guillén, Nicolás", category: "Afrodescendientes", year: 1931, type: "libro" },
+  // LGBTQ+ (4)
+  { title: "Paradiso", authors: "Lezama Lima, José", category: "LGBTQ+", year: 1966, type: "libro" },
+  { title: "Tengo miedo torero", authors: "Lemebel, Pedro", category: "LGBTQ+", year: 2001, type: "libro" },
+  { title: "El beso de la mujer araña", authors: "Puig, Manuel", category: "LGBTQ+", year: 1976, type: "libro" },
+  { title: "Antes que anochezca", authors: "Arenas, Reinaldo", category: "LGBTQ+", year: 1992, type: "libro" },
+  // Feminismos (5)
+  { title: "La amortajada", authors: "Bombal, María Luisa", category: "Feminismos", year: 1938, type: "libro" },
+  { title: "La casa de los espíritus", authors: "Allende, Isabel", category: "Feminismos", year: 1982, type: "libro" },
+  { title: "Un cuarto propio", authors: "Woolf, Virginia", category: "Feminismos", year: 1929, type: "libro" },
+  { title: "El segundo sexo", authors: "Beauvoir, Simone de", category: "Feminismos", year: 1949, type: "libro" },
+  { title: "Balún Canán", authors: "Castellanos, Rosario", category: "Feminismos", year: 1957, type: "libro" },
 ];
 
 const FANZINES: SeedItem[] = [
+  // Fanzinoteca (10)
   { title: "Fanzine Lunar", authors: "Colectivo Lunar", category: "Fanzinoteca", year: 2023, type: "fanzine" },
   { title: "Trazo Suelto #4", authors: "Taller de Grabado CCAN", category: "Fanzinoteca", year: 2024, type: "fanzine" },
-  { title: "Versos de Bolsillo", authors: "Colectivo Versos", category: "Fanzinoteca", year: 2022, type: "fanzine" },
   { title: "La Grieta", authors: "Colectivo La Grieta", category: "Fanzinoteca", year: 2023, type: "fanzine" },
   { title: "Zine Sonoro", authors: "Radio Comunitaria", category: "Fanzinoteca", year: 2024, type: "fanzine" },
-  { title: "Cuaderno de Campo", authors: "Agrupación Cerro", category: "Medio Ambiente", year: 2021, type: "fanzine" },
-  { title: "Historias del Barrio", authors: "Vecinas y Vecinos", category: "Fanzinoteca", year: 2023, type: "fanzine" },
   { title: "Cómic de Bolsillo #2", authors: "Taller de Cómic", category: "Fanzinoteca", year: 2024, type: "fanzine" },
-  { title: "Poesía en Tránsito", authors: "Colectivo Tránsito", category: "Fanzinoteca", year: 2022, type: "fanzine" },
-  { title: "Fanzine Fungi", authors: "Colectivo Fungi", category: "Medio Ambiente", year: 2023, type: "fanzine" },
-  { title: "La Bicicleta Roja", authors: "Taller Literario Infantil", category: "Infancias", year: 2024, type: "fanzine" },
   { title: "Ruido Blanco", authors: "Colectivo Ruido", category: "Fanzinoteca", year: 2023, type: "fanzine" },
-  { title: "Memorias del Puente", authors: "Agrupación Puente", category: "Historia", year: 2022, type: "fanzine" },
-  { title: "Zine Feminista", authors: "Colectiva Amapola", category: "Feminismos", year: 2024, type: "fanzine" },
   { title: "Dibujos de Domingo", authors: "Ilustradorxs CCAN", category: "Fanzinoteca", year: 2023, type: "fanzine" },
-  { title: "Cartas al Mar", authors: "Colectivo Costero", category: "Medio Ambiente", year: 2021, type: "fanzine" },
   { title: "El Ojo de la Cerradura", authors: "Colectivo Ojo", category: "Fanzinoteca", year: 2023, type: "fanzine" },
-  { title: "Fanzine de Oficios", authors: "Red de Oficios", category: "Fanzinoteca", year: 2022, type: "fanzine" },
   { title: "Páginas Sueltas", authors: "Taller de Encuadernación", category: "Fanzinoteca", year: 2024, type: "fanzine" },
   { title: "Microrrelatos de Micro", authors: "Colectivo Micro", category: "Fanzinoteca", year: 2023, type: "fanzine" },
-  { title: "Zine Escolar", authors: "Escuela Villa Alemana", category: "Fanzinoteca", year: 2024, type: "fanzine" },
-  { title: "Poemas para Llevar", authors: "Colectivo Llevar", category: "Fanzinoteca", year: 2022, type: "fanzine" },
+  // Medio Ambiente (3)
+  { title: "Cuaderno de Campo", authors: "Agrupación Cerro", category: "Medio Ambiente", year: 2021, type: "fanzine" },
+  { title: "Fanzine Fungi", authors: "Colectivo Fungi", category: "Medio Ambiente", year: 2023, type: "fanzine" },
+  { title: "Cartas al Mar", authors: "Colectivo Costero", category: "Medio Ambiente", year: 2021, type: "fanzine" },
+  // Infancias (3)
+  { title: "La Bicicleta Roja", authors: "Taller Literario Infantil", category: "Infancias", year: 2024, type: "fanzine" },
   { title: "La Luciérnaga", authors: "Colectivo Luciérnaga", category: "Infancias", year: 2023, type: "fanzine" },
-  { title: "Fanzine Astronómico", authors: "Club de Astronomía", category: "Fanzinoteca", year: 2024, type: "fanzine" },
-  { title: "Cuadernos de Invierno", authors: "Colectivo Invierno", category: "Fanzinoteca", year: 2021, type: "fanzine" },
+  { title: "Zine Escolar", authors: "Escuela Villa Alemana", category: "Infancias", year: 2024, type: "fanzine" },
+  // Historia (2)
+  { title: "Memorias del Puente", authors: "Agrupación Puente", category: "Historia", year: 2022, type: "fanzine" },
+  { title: "Historias del Barrio", authors: "Vecinas y Vecinos", category: "Historia", year: 2023, type: "fanzine" },
+  // Feminismos (2)
+  { title: "Zine Feminista", authors: "Colectiva Amapola", category: "Feminismos", year: 2024, type: "fanzine" },
+  { title: "Cuerpas en Resistencia", authors: "Colectiva Lila", category: "Feminismos", year: 2024, type: "fanzine" },
+  // LGBTQ+ (2)
+  { title: "Disidencias", authors: "Colectivo Arcoíris", category: "LGBTQ+", year: 2023, type: "fanzine" },
+  { title: "Orgullo de Barrio", authors: "Colectiva Diversa", category: "LGBTQ+", year: 2024, type: "fanzine" },
+  // Pueblos ancestrales (1)
+  { title: "Mapudungun para Todxs", authors: "Taller de Mapudungun", category: "Pueblos ancestrales", year: 2023, type: "fanzine" },
+  // Afrodescendientes (1)
+  { title: "Raíces Afro", authors: "Colectivo Afrochileno", category: "Afrodescendientes", year: 2024, type: "fanzine" },
+  // Poesía (1)
+  { title: "Versos de Bolsillo", authors: "Colectivo Versos", category: "Poesía", year: 2022, type: "fanzine" },
 ];
 
 const PALETTES: [string, string][] = [
